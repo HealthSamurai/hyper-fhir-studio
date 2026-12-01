@@ -1,0 +1,16 @@
+{
+  "name": "fhir-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "procs": {
+    "src": "src",
+    "label": "FHIR Studio",
+    "icon": "ph-flask",
+    "optional": true,
+    "description": "Author FHIR: install IG packages into projects, browse and search profiles, extensions, value sets and code systems, with a Postgres copy for fast queries."
+  },
+  "dependencies": {
+    "@atomic-ehr/fhir-canonical-manager": "0.0.29"
+  }
+}
