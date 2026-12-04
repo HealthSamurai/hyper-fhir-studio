@@ -16,7 +16,7 @@
  * @param opts.elements Element tree rows, null unless a StructureDefinition tree tab is open
  * @param opts.compose ValueSet compose parts, null unless the Compose tab is open
  * @param opts.codes Code table, null unless a Codes/Concepts tab is open
- * @param opts.json Pretty JSON text, null unless the JSON tab is open
+ * @param opts.source The resource as highlighted JSON or YAML (final Shiki HTML), null unless that tab is open
  * @param opts.filter GET filter form: action and hidden fields
  */
 export default function (ctx: Context, _session: Session | null, opts: {
@@ -46,7 +46,7 @@ export default function (ctx: Context, _session: Session | null, opts: {
         q: string; summary: string; notes: string[]; showSystem: boolean; showDefinition: boolean;
         rows: Array<{ code: string; display: string; systemLabel: string; systemHref?: string; definition: string; depth: number }>;
     };
-    json: string | null;
+    source: null | { lang: string; html: string };
     filter: { action: string; hidden: Array<{ name: string; value: string }> };
 }): string {
 
@@ -97,8 +97,8 @@ export default function (ctx: Context, _session: Session | null, opts: {
             + (K.notes.length ? `<div class="fp-pad fp-xs fp-muted">${K.notes.map(esc).join("<br>")}</div>` : "")
             + (rows ? `<table class="fp-table fp-zebra"><thead><tr><th style="padding-left:28px">Code</th><th>Display</th>${K.showSystem ? "<th>System</th>" : ""}${K.showDefinition ? "<th>Definition</th>" : ""}</tr></thead><tbody>${rows}</tbody></table>` : `<div class="fp-empty">No codes.</div>`)
             + `<div class="fp-footer">${esc(K.summary)}</div>`;
-    } else if (opts.json !== null) {
-        body = `<pre class="fp-json">${esc(opts.json)}</pre>`;
+    } else if (opts.source) {
+        body = `<div class="fp-json" data-lang="${esc(opts.source.lang)}">${opts.source.html}</div>`;
     }
     return `<section class="fhir-studio">${ctx.fns.fhirStudio.styleDraw({})}${head}${fields}${tabs}${body}</section>`;
 }

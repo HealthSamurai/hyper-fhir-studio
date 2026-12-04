@@ -11,7 +11,7 @@
  * @param opts.url Canonical url (a trailing |version is honoured)
  * @param opts.version Canonical version constraint
  * @param opts.package Package name constraint
- * @param opts.tab Tab id: diff, snap, json (StructureDefinition); compose, codes, json (ValueSet); concepts, json (CodeSystem); info, json (other)
+ * @param opts.tab Tab id: diff, snap (StructureDefinition); compose, codes (ValueSet); concepts (CodeSystem); info (other); json and yaml for every resource
  * @param opts.q Filter elements or codes by substring
  * @param opts.onlyModel Return the model instead of HTML
  */
@@ -31,9 +31,10 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     const tail = (u: string) => u.split("|")[0]!.replace(/\/$/, "").split("/").pop() ?? u;
     const self = (params: Record<string, unknown>) => ctx.fns.rpc.url({ fn: "fhirStudio.resourceView", params: { project: opts.project, url: opts.url, ...(opts.version ? { version: opts.version } : {}), ...(opts.package ? { package: opts.package } : {}), ...params } });
     const rt: string = r.resourceType;
-    const tabIds = rt === "StructureDefinition" ? [["diff", "Differential"], ["snap", "Snapshot"], ["json", "JSON"]]
-        : rt === "ValueSet" ? [["compose", "Compose"], ["codes", "Codes"], ["json", "JSON"]]
-        : rt === "CodeSystem" ? [["concepts", "Concepts"], ["json", "JSON"]] : [["info", "Info"], ["json", "JSON"]];
+    const src = [["json", "JSON"], ["yaml", "YAML"]];
+    const tabIds = rt === "StructureDefinition" ? [["diff", "Differential"], ["snap", "Snapshot"], ...src]
+        : rt === "ValueSet" ? [["compose", "Compose"], ["codes", "Codes"], ...src]
+        : rt === "CodeSystem" ? [["concepts", "Concepts"], ...src] : [["info", "Info"], ...src];
     const tab = tabIds.some(t => t[0] === opts.tab) ? opts.tab! : tabIds[0]![0]!;
     const q = (opts.q ?? "").trim().toLowerCase();
 
@@ -51,8 +52,11 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         kf("Description", r.description && String(r.description).length > 280 ? String(r.description).slice(0, 280) + "…" : r.description),
     ].filter(Boolean) as Array<{ key: string; value: string; href?: string }>;
 
-    let elements: any = null, compose: any = null, codes: any = null, json: string | null = null;
-    if (tab === "json") json = JSON.stringify(r, null, 2);
+    let elements: any = null, compose: any = null, codes: any = null, source: null | { lang: string; html: string } = null;
+    if (tab === "json" || tab === "yaml") {
+        const code = tab === "json" ? JSON.stringify(r, null, 2) : Bun.YAML.stringify(r, null, 2);
+        source = { lang: tab, html: await ctx.fns.markdown.highlight({ code, lang: tab }) };
+    }
     else if (rt === "StructureDefinition") {
         const snap: any[] = r.snapshot?.element ?? [];
         const diff: any[] = r.differential?.element ?? [];
@@ -173,7 +177,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         ],
         tab,
         tabs: tabIds.map(([id, label]) => ({ id: id!, label: label!, href: self({ tab: id }) })),
-        fields, elements, compose, codes, json,
+        fields, elements, compose, codes, source,
         filter: { action: "/rpc/fhirStudio.resourceView", hidden: [{ name: "project", value: opts.project }, { name: "url", value: opts.url }, ...(opts.package ? [{ name: "package", value: opts.package }] : []), ...(opts.version ? [{ name: "version", value: opts.version }] : []), { name: "tab", value: tab }] },
     };
     return opts.onlyModel ? model : ctx.fns.fhirStudio.resourceDraw(model);
