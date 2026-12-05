@@ -20,7 +20,7 @@ export default function (ctx: Context, _session: Session | null, opts: {
     empty: string;
 }): string {
     const esc = (text: string) => ctx.fns.w.escape({ text });
-    const head = ctx.fns.fhirStudio.headDraw({ crumbs: opts.crumbs, title: "", meta: "", links: opts.nav.tabs });
+    const head = ctx.fns.fhirStudio.headDraw({ crumbs: opts.crumbs, title: "", meta: "", links: opts.nav.tabs, search: opts.nav.search });
     const searchIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
     const f = opts.filter;
     const form = `<form class="fp-toolbar" method="get" action="${esc(f.action)}" hx-get="${esc(f.action)}" hx-target="closest .rpc-live" hx-swap="outerMorph" hx-trigger="submit, input changed delay:300ms from:find input[name=q]">`

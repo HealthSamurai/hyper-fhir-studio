@@ -10,13 +10,17 @@
  * @param opts.title Resource title
  * @param opts.meta Quiet line: type and canonical
  * @param opts.links Section links
+ * @param opts.search Header canonical search box (project, package scope, placeholder)
  * @param opts.tab Id of the open tab
  * @param opts.tabs Tabs with hrefs
  * @param opts.fields Key fields, values final; href when the value is a canonical in the project
+ * @param opts.chain Inheritance chain from the root base to this profile, labels final; href when the base is in the project
  * @param opts.elements Element tree rows, null unless a StructureDefinition tree tab is open
  * @param opts.compose ValueSet compose parts, null unless the Compose tab is open
  * @param opts.codes Code table, null unless a Codes/Concepts tab is open
  * @param opts.source The resource as highlighted JSON or YAML (final Shiki HTML), null unless that tab is open
+ * @param opts.usedBy Profiles, extensions and value sets of the project that refer to this ValueSet, CodeSystem or StructureDefinition (derivation, type profile, reference target), with the element or compose part where; null unless the Used by tab is open
+ * @param opts.narrative text.status and the cleaned text.div html, null unless the Narrative tab is open
  * @param opts.filter GET filter form: action and hidden fields
  */
 export default function (ctx: Context, _session: Session | null, opts: {
@@ -24,9 +28,11 @@ export default function (ctx: Context, _session: Session | null, opts: {
     title: string;
     meta: string;
     links: Array<{ id: string; label: string; href: string; active: boolean }>;
+    search?: { project: string; package?: string; placeholder: string };
     tab: string;
     tabs: Array<{ id: string; label: string; href: string }>;
     fields: Array<{ key: string; value: string; href?: string }>;
+    chain: Array<{ label: string; title: string; href?: string; current: boolean }>;
     elements: null | {
         summary: string; q: string;
         rows: Array<{
@@ -36,6 +42,18 @@ export default function (ctx: Context, _session: Session | null, opts: {
             typeNote: string;
             binding: null | { strength: string; label: string; href?: string };
             value: string; short: string; slicing: string;
+            drawer: {
+                path: string; origin: string; cardChange: string; basePath: string; short: string; link: string; open: boolean;
+                match: null | { kind: string; type: string; codings: Array<{ system: string; code: string; display: string }>; text: string };
+                slicing: null | { discriminators: Array<{ type: string; path: string }>; rules: string; rulesText: string; ordered: boolean; description: string };
+                sliceName: string;
+                binding: null | { strength: string; strengthText: string; label: string; url: string; href?: string; description: string };
+                definitionHtml: string; requirementsHtml: string; commentHtml: string; aliases: string[]; missing: string; maxLength: string; modifierReason: string;
+                rules: Array<{ key: string; severity: string; human: string; expression: string }>;
+                extensions: string[];
+                mappings: Array<{ label: string; map: string; empty: boolean }>;
+                examples: string[];
+            };
         }>;
     };
     compose: null | {
@@ -47,14 +65,17 @@ export default function (ctx: Context, _session: Session | null, opts: {
         rows: Array<{ code: string; display: string; systemLabel: string; systemHref?: string; definition: string; depth: number }>;
     };
     source: null | { lang: string; html: string };
+    narrative?: null | { status: string; html: string };
+    usedBy?: null | { q: string; summary: string; rows: Array<{ kind: string; label: string; title: string; href?: string; pkg: string; where: string[] }>; prevHref?: string; nextHref?: string };
     filter: { action: string; hidden: Array<{ name: string; value: string }> };
 }): string {
 
     const esc = (text: string) => ctx.fns.w.escape({ text });
     const a = (label: string, href?: string) => href ? `<a href="${esc(href)}" data-canvas-open="replace">${esc(label)}</a>` : `<span>${esc(label)}</span>`;
-    const head = ctx.fns.fhirStudio.headDraw({ crumbs: opts.crumbs, title: opts.title, meta: opts.meta, links: opts.links });
+    const head = ctx.fns.fhirStudio.headDraw({ crumbs: opts.crumbs, title: opts.title, meta: opts.meta, links: opts.links, search: opts.search });
     const tabs = ctx.fns.fhirStudio.headDraw({ crumbs: [], title: "", meta: "", links: [], tabs: opts.tabs, active: opts.tab, tabStyle: "tertiary" });
-    const fields = opts.fields.length ? `<details class="fp-meta"><summary>Details · ${opts.fields.length} fields</summary><div class="fp-kv fp-kv2">${opts.fields.map(f => `<div><span>${esc(f.key)}</span><span>${f.href ? a(f.value, f.href) : esc(f.value)}</span></div>`).join("")}</div></details>` : "";
+    const chain = opts.chain.length > 1 ? `<nav class="fp-chain" aria-label="Inheritance">${opts.chain.map(c => c.current ? `<b title="${esc(c.title)}">${esc(c.label)}</b>` : c.href ? `<a href="${esc(c.href)}" title="${esc(c.title)}" data-canvas-open="replace">${esc(c.label)}</a>` : `<span title="${esc(c.title)}">${esc(c.label)}</span>`).join(`<i aria-hidden="true">›</i>`)}</nav>` : "";
+    const fields = opts.fields.length ? `<details class="fp-meta"><summary>Details · ${opts.fields.length} fields</summary><table class="fp-kvt"><tbody>${opts.fields.map(f => `<tr><th scope="row">${esc(f.key)}</th><td>${f.href ? a(f.value, f.href) : esc(f.value)}</td></tr>`).join("")}</tbody></table></details>` : "";
     const searchIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
     const filter = (q: string, placeholder: string, summary: string) => `<form class="fp-filter" method="get" action="${esc(opts.filter.action)}">`
         + opts.filter.hidden.map(h => `<input type="hidden" name="${esc(h.name)}" value="${esc(h.value)}">`).join("")
@@ -64,43 +85,73 @@ export default function (ctx: Context, _session: Session | null, opts: {
     let body = "";
     if (opts.elements) {
         const E = opts.elements;
-        const rows = E.rows.map(r => {
+        const rows = E.rows.map((r, i) => {
             const name = `<div class="fp-guide">${icon(r.icon)}<span title="${esc(r.id)}">${esc(r.name)}</span></div>`;
             const flags = r.flags.map(f => `<span class="fp-flag${f === "S" ? " fp-ms" : f === "C" ? " fp-c" : ""}" title="${esc(f === "C" && r.flagTitle ? r.flagTitle : flagTitle[f] ?? f)}">${esc(f)}</span>`).join("");
             const types = r.typeNote ? `<span class="fp-muted">${esc(r.typeNote)}</span>` : r.types.map(t => {
                 const sub = [...t.profiles, ...t.targets];
                 return `${a(t.code, t.href)}${sub.length ? `(${sub.map(p => a(p.label, p.href)).join(" | ")})` : ""}`;
-            }).join(" | ");
+            }).join(" | ") + (r.binding ? `<span class="fp-vs" title="${esc(r.binding.strength)} binding">(${a(r.binding.label, r.binding.href)})</span>` : "");
+            const D = r.drawer;
+            const sec = (title: string, inner: string, cls = "") => inner ? `<section class="fp-dsec${cls ? " " + cls : ""}"><h4>${esc(title)}</h4>${inner}</section>` : "";
+            const pill = (t: string, cls = "") => `<span class="fp-pill${cls ? " " + cls : ""}">${esc(t)}</span>`;
+            const field = (label: string, inner: string) => inner ? `<div class="fp-dr-kv"><span>${esc(label)}</span><div>${inner}</div></div>` : "";
+            const realMaps = D.mappings.filter(mm => !mm.empty);
             const desc = [
-                r.short ? `<div class="fp-clamp">${esc(r.short)}</div>` : "",
-                r.value ? `<div><span class="fp-val">${esc(r.value)}</span></div>` : "",
-                r.binding ? `<div class="fp-dl"><span>Binding:</span>${r.binding.href ? `<a href="${esc(r.binding.href)}" data-canvas-open="replace">${esc(r.binding.label)}</a>` : `<b>${esc(r.binding.label)}</b>`}<span class="fp-str-${esc(r.binding.strength)}">(${esc(r.binding.strength)})</span></div>` : "",
-                r.slicing ? `<div class="fp-muted">${esc(r.slicing)}</div>` : "",
+                `<div class="fp-dr">`,
+                `<header class="fp-dr-h"><div><div class="fp-dr-path">${esc(D.path)}</div><div class="fp-dr-from">${esc(D.origin)}${D.basePath ? ` · base <span class="fp-mono">${esc(D.basePath)}</span>` : ""}${D.cardChange ? ` · <span class="fp-dr-chg">${esc(D.cardChange)}</span>` : ""}</div></div><div class="fp-dr-act"><a href="${esc(D.link)}" data-canvas-open="replace" title="Link to this element">🔗</a><label for="fp-sel-none" class="fp-dr-x" title="Close">✕</label></div></header>`,
+                D.short ? `<section class="fp-dsec fp-dr-lead">${esc(D.short)}</section>` : "",
+                D.match ? sec(`Must match · ${D.match.kind}`, `<div class="fp-dr-box"><div class="fp-dr-type">${esc(D.match.type)}</div>${D.match.codings.length ? D.match.codings.map(c => `<div class="fp-code"><span class="fp-code-c">${esc(c.code)}</span>${c.display ? `<span class="fp-code-d">${esc(c.display)}</span>` : ""}<span class="fp-code-s">${esc(c.system)}</span></div>`).join("") : `<div class="fp-mono">${esc(D.match.text)}</div>`}</div><div class="fp-dr-note">${D.match.kind === "fixed" ? "The value must be exactly this." : "The value must contain at least this; more is allowed."}</div>`) : "",
+                D.slicing ? sec("Slicing", `<div class="fp-dr-box"><div class="fp-dr-kv2"><span>Told apart by</span><div>${D.slicing.discriminators.map(d => `<span class="fp-pill">${esc(d.type)}</span> <span class="fp-mono">${esc(d.path)}</span>`).join("<br>") || "—"}</div><span>Rules</span><div>${pill(D.slicing.rules)}${D.slicing.ordered ? pill("ordered") : ""} <span class="fp-dr-note">${esc(D.slicing.rulesText)}</span></div></div></div>${D.slicing.description ? `<div class="fp-dr-note">${esc(D.slicing.description)}</div>` : ""}`) : "",
+                D.sliceName ? sec("Slice", `<span class="fp-pill fp-mono">:${esc(D.sliceName)}</span>`) : "",
+                D.binding ? sec("Terminology", `<div class="fp-dr-box fp-dr-bind"><div>${pill(D.binding.strength, "fp-s-" + D.binding.strength)}<span class="fp-dr-note">${esc(D.binding.strengthText)}</span></div>${D.binding.label ? `<div class="fp-dr-vs">${a(D.binding.label, D.binding.href)}</div><div class="fp-mono fp-dr-url">${esc(D.binding.url)}</div>` : ""}</div>${D.binding.description ? `<div class="fp-dr-note">${esc(D.binding.description)}</div>` : ""}`) : "",
+                sec("Definition", D.definitionHtml ? `<div class="fp-md">${D.definitionHtml}</div>` : ""),
+                sec("Comment", D.commentHtml ? `<div class="fp-md">${D.commentHtml}</div>` : ""),
+                sec("Why it exists", D.requirementsHtml ? `<div class="fp-md">${D.requirementsHtml}</div>` : ""),
+                sec("Modifier", D.modifierReason ? `<div class="fp-dr-warn">⚠ ${esc(D.modifierReason)}</div>` : ""),
+                sec("More", [
+                    field("If missing", D.missing ? esc(D.missing) : ""),
+                    field("Max length", D.maxLength ? esc(D.maxLength) : ""),
+                    field("Aliases", D.aliases.map(x => pill(x)).join("")),
+                    field("Example", D.examples.length ? `<div class="fp-mono">${D.examples.map(esc).join("<br>")}</div>` : ""),
+                ].join("")),
+                sec("Rules", D.rules.map(c => `<div class="fp-dr-rule"><div class="fp-dr-rule-h">${pill(c.key, "fp-mono")}${c.severity === "warning" ? pill("warning", "fp-s-extensible") : ""}<span>${esc(c.human)}</span></div>${c.expression ? `<code class="fp-dr-expr">${esc(c.expression)}</code>` : ""}</div>`).join("")),
+                sec("Extensions on definition", D.extensions.map(x => pill(x)).join("")),
+                sec("Mappings", realMaps.length ? `<dl class="fp-dr-maps">${realMaps.map(mm => `<dt>${esc(mm.label)}</dt><dd>${esc(mm.map)}</dd>`).join("")}</dl>` : ""),
+                `</div>`,
             ].join("");
-            const cls = [r.inDiff ? "fp-diff" : "", r.muted ? "fp-off" : "", r.removed ? "fp-removed" : ""].filter(Boolean).join(" ");
-            return `<tr${cls ? ` class="${cls}"` : ""}><td class="fp-n" style="--d:${r.depth}">${name}</td><td class="fp-flags">${flags}</td><td><span class="fp-card${r.cardChanged ? " fp-chg" : ""}">${esc(r.card)}</span></td><td>${types}</td><td>${desc}</td></tr>`;
+            const cls = [r.inDiff ? "fp-diff" : "fp-inh", r.muted ? "fp-off" : "", r.removed ? "fp-removed" : ""].filter(Boolean).join(" ");
+            const rid = `fp-sel-${i}`;
+            const hit = `<label for="${rid}" class="fp-hit" aria-label="Details of ${esc(r.id)}"></label>`;
+            return `<tr${cls ? ` class="${cls}"` : ""}><td class="fp-n" style="--d:${r.depth}"><input type="radio" name="fp-sel" id="${rid}" class="fp-sel"${D.open ? " checked" : ""}>${hit}${name}</td><td class="fp-cd">${hit}<span class="fp-card${r.cardChanged ? " fp-chg" : ""}">${esc(r.card)}</span></td><td class="fp-flags">${hit}${flags}</td><td class="fp-ty">${hit}${types}</td><td class="fp-ds">${desc}</td></tr>`;
         }).join("");
-        body = filter(E.q, "Filter elements by path or description", E.summary)
-            + `<table class="fp-tree${opts.tab === "snap" ? " fp-mark" : ""}"><colgroup><col style="width:300px"><col style="width:64px"><col style="width:64px"><col style="width:220px"><col></colgroup><thead><tr><th>Name</th><th>Flags</th><th>Card.</th><th>Type</th><th>Description</th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="fp-empty">No elements found</td></tr>`}</tbody></table>`;
+        body = `<input type="radio" name="fp-sel" id="fp-sel-none" class="fp-sel"${E.rows.some(x => x.drawer.open) ? "" : " checked"}><table class="fp-tree${opts.tab === "snap" ? " fp-mark" : ""}"><tbody>${rows || `<tr><td colspan="5" class="fp-empty">No elements found</td></tr>`}</tbody></table>`;
     } else if (opts.compose) {
         const C = opts.compose;
         body = (C.expansion ? `<div class="fp-pad fp-muted fp-xs">${esc(C.expansion)}</div>` : "") + (C.parts.length ? C.parts.map(p => `<div class="fp-part"><header${p.kind === "exclude" ? ' class="fp-ex"' : ""}>${p.kind === "include" ? "Include" : "Exclude"}${p.system ? " · " : ""}${p.systemHref ? a(p.system, p.systemHref) : esc(p.system)}${p.version ? " | " + esc(p.version) : ""}</header>`
             + [p.valueSets.length ? `<div>Value sets: ${p.valueSets.map(v => a(v.label, v.href)).join(", ")}</div>` : "",
                p.filters.length ? `<div>Filters: <span class="fp-mono">${p.filters.map(esc).join(", ")}</span></div>` : "",
                p.note ? `<div class="fp-muted">${esc(p.note)}</div>` : ""].join("")
-            + (p.concepts.length ? `<table class="fp-table fp-zebra"><thead><tr><th>Code</th><th>Display</th></tr></thead><tbody>${p.concepts.map(c => `<tr><td class="fp-mono">${esc(c.code)}</td><td>${esc(c.display)}</td></tr>`).join("")}</tbody></table>` : "")
+            + (p.concepts.length ? `<table class="fp-table fp-zebra"><thead><tr><th>Code</th><th>Display</th></tr></thead><tbody>${p.concepts.map(c => `<tr><td class="fp-mono" style="white-space:nowrap">${esc(c.code)}</td><td style="white-space:nowrap">${esc(c.display)}</td></tr>`).join("")}</tbody></table>` : "")
             + `</div>`).join("") : `<div class="fp-empty">No compose.</div>`);
     } else if (opts.codes) {
         const K = opts.codes;
-        const rows = K.rows.map(r => `<tr><td class="fp-mono" style="padding-left:${28 + r.depth * 16}px">${esc(r.code)}</td><td style="white-space:normal">${esc(r.display)}</td>${K.showSystem ? `<td class="fp-xs">${a(r.systemLabel, r.systemHref)}</td>` : ""}${K.showDefinition ? `<td class="fp-xs fp-muted" style="white-space:normal">${esc(r.definition)}</td>` : ""}</tr>`).join("");
+        const rows = K.rows.map(r => `<tr><td class="fp-mono" style="white-space:nowrap;padding-left:${28 + r.depth * 16}px">${esc(r.code)}</td><td style="white-space:nowrap">${esc(r.display)}</td>${K.showSystem ? `<td class="fp-xs">${a(r.systemLabel, r.systemHref)}</td>` : ""}${K.showDefinition ? `<td class="fp-xs fp-muted" style="white-space:normal">${esc(r.definition)}</td>` : ""}</tr>`).join("");
         body = filter(K.q, "Filter by code or display", K.summary)
             + (K.notes.length ? `<div class="fp-pad fp-xs fp-muted">${K.notes.map(esc).join("<br>")}</div>` : "")
             + (rows ? `<table class="fp-table fp-zebra"><thead><tr><th style="padding-left:28px">Code</th><th>Display</th>${K.showSystem ? "<th>System</th>" : ""}${K.showDefinition ? "<th>Definition</th>" : ""}</tr></thead><tbody>${rows}</tbody></table>` : `<div class="fp-empty">No codes.</div>`)
             + `<div class="fp-footer">${esc(K.summary)}</div>`;
+    } else if (opts.usedBy) {
+        const U = opts.usedBy;
+        body = filter(U.q, "Filter by name or element…", U.summary)
+            + (U.rows.length ? `<table class="fp-ub"><thead><tr><th>Kind</th><th>Resource</th><th>Where</th><th>Package</th></tr></thead><tbody>${U.rows.map(x => `<tr><td><span class="fp-pill">${esc(x.kind)}</span></td><td>${a(x.label, x.href)}${x.title && x.title !== x.label ? `<div class="fp-ub-t">${esc(x.title)}</div>` : ""}</td><td>${x.where.map(w => `<div class="fp-ub-w">${esc(w)}</div>`).join("")}</td><td class="fp-ub-p">${esc(x.pkg)}</td></tr>`).join("")}</tbody></table>` : `<div class="fp-empty">Nothing in the project refers to it.</div>`)
+            + (U.prevHref || U.nextHref ? `<div class="fp-footer">${U.prevHref ? `<a href="${esc(U.prevHref)}" data-canvas-open="replace">← Prev</a>` : ""} ${esc(U.summary)} ${U.nextHref ? `<a href="${esc(U.nextHref)}" data-canvas-open="replace">Next →</a>` : ""}</div>` : "");
+    } else if (opts.narrative) {
+        body = `<div class="fp-narr">${opts.narrative.status ? `<div class="fp-narr-st">text.status <span class="fp-pill">${esc(opts.narrative.status)}</span></div>` : ""}<div class="fp-narr-div">${opts.narrative.html}</div></div>`;
     } else if (opts.source) {
         body = `<div class="fp-json" data-lang="${esc(opts.source.lang)}">${opts.source.html}</div>`;
     }
-    return `<section class="fhir-studio">${ctx.fns.fhirStudio.styleDraw({})}${head}${fields}${tabs}${body}</section>`;
+    return `<section class="fhir-studio">${ctx.fns.fhirStudio.styleDraw({})}${head}${chain}${fields}${tabs}<div class="fp-body">${body}</div></section>`;
 }
 
 /** Aidbox react-components tree icons (icons.tsx), inner SVG markup per element kind. */

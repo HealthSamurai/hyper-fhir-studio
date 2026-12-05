@@ -31,7 +31,7 @@ export default function (ctx: Context, _session: Session | null, opts: {
     };
 }): string {
     const esc = (text: string) => ctx.fns.w.escape({ text });
-    const head = ctx.fns.fhirStudio.headDraw({ crumbs: opts.crumbs, title: opts.nav.title, meta: opts.nav.meta, links: opts.nav.tabs, tabs: opts.tabs, active: opts.tab });
+    const head = ctx.fns.fhirStudio.headDraw({ crumbs: opts.crumbs, title: opts.nav.title, meta: opts.nav.meta, links: opts.nav.tabs, search: opts.nav.search, tabs: opts.tabs, active: opts.tab });
     const link = (label: string, href?: string) => href ? `<a href="${esc(href)}" data-canvas-open="replace">${esc(label)}</a>` : esc(label);
     const section = (title: string, body: string) => `<div class="fp-section"><h3>${esc(title)}</h3>${body}</div>`;
     let body = "";

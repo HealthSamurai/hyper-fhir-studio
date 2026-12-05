@@ -7,7 +7,7 @@ import { join } from "node:path";
  * Walks the package folders the canonical manager installed under the project dir (…/node/node_modules/<pkg>), stores
  * each package manifest in fhir_studio.packages and every top-level *.json resource in fhir_studio.resources (one row per
  * file: resource jsonb plus url, id, version, name, title, status, kind, type, base, derivation columns for indexes),
- * and links the project to its packages in fhir_studio.project_packages. A package already loaded (same name@version) is
+ * builds the package's "used by" index in fhir_studio.refs (fhirStudio.indexRefs), and links the project to its packages in fhir_studio.project_packages. A package already loaded (same name@version) is
  * skipped unless force. Packages are shared between projects — rows are keyed by name@version, not by project.
  * @param opts.project Project name
  * @param opts.force Reload packages that are already in the database
@@ -64,6 +64,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         }
         await flush();
         await ctx.fns.procs.db.run({ sql: "UPDATE fhir_studio.packages SET files = ? WHERE name = ? AND version = ?", params: [count, name, version] });
+        await ctx.fns.fhirStudio.indexRefs({ name, version });
         loaded.push({ package: `${name}@${version}`, resources: count });
     }
     if (!opts.packages) await ctx.fns.procs.db.run({ sql: "DELETE FROM fhir_studio.project_packages WHERE project = ?", params: [opts.project] });

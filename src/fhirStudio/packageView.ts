@@ -89,6 +89,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         nav: {
             title: `${pkg.name}#${pkg.version}`,
             meta: `${pj.title ?? ""}${pj.title ? " · " : ""}FHIR ${fhir(pkg.fhirVersions)} · ${pkg.canonical ?? "no canonical"} · ${num(pkg.canonicals)} canonicals · ${Object.keys(pkg.dependencies).length} deps`,
+            search: { project: opts.project, package: pkgId, placeholder: `Search in ${pkg.name}…` },
             tabs: [
                 { id: "installed", label: "Installed", href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: opts.project } }), active: false },
                 { id: "search", label: "Search canonicals", href: ctx.fns.rpc.url({ fn: "fhirStudio.searchView", params: { project: opts.project, package: pkgId } }), active: false },

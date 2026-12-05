@@ -11,11 +11,13 @@
  * @param opts.url Canonical url (a trailing |version is honoured)
  * @param opts.version Canonical version constraint
  * @param opts.package Package name constraint
- * @param opts.tab Tab id: diff, snap (StructureDefinition); compose, codes (ValueSet); concepts (CodeSystem); info (other); json and yaml for every resource
+ * @param opts.tab Tab id: diff, snap (StructureDefinition); compose, codes (ValueSet); concepts (CodeSystem); usedby (ValueSet, CodeSystem, StructureDefinition); info (other); narrative (when text.div is present), json and yaml for every resource
  * @param opts.q Filter elements or codes by substring
+ * @param opts.el Element id whose detail drawer is open on load (e.g. "Patient.gender")
+ * @param opts.page Page of the Used by tab (50 rows per page, from 1)
  * @param opts.onlyModel Return the model instead of HTML
  */
-export default async function (ctx: Context, _session: Session | null, opts: { project: string; url: string; version?: string; package?: string; tab?: string; q?: string; onlyModel?: boolean }): Promise<any> {
+export default async function (ctx: Context, _session: Session | null, opts: { project: string; url: string; version?: string; package?: string; tab?: string; q?: string; el?: string; page?: number | string; onlyModel?: boolean }): Promise<any> {
     const m: any = await ctx.fns.fhirStudio.store({ project: opts.project });
     const [url0, ver0] = opts.url.split("|");
     const url = url0!, version = opts.version ?? ver0;
@@ -31,10 +33,10 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     const tail = (u: string) => u.split("|")[0]!.replace(/\/$/, "").split("/").pop() ?? u;
     const self = (params: Record<string, unknown>) => ctx.fns.rpc.url({ fn: "fhirStudio.resourceView", params: { project: opts.project, url: opts.url, ...(opts.version ? { version: opts.version } : {}), ...(opts.package ? { package: opts.package } : {}), ...params } });
     const rt: string = r.resourceType;
-    const src = [["json", "JSON"], ["yaml", "YAML"]];
-    const tabIds = rt === "StructureDefinition" ? [["diff", "Differential"], ["snap", "Snapshot"], ...src]
-        : rt === "ValueSet" ? [["compose", "Compose"], ["codes", "Codes"], ...src]
-        : rt === "CodeSystem" ? [["concepts", "Concepts"], ...src] : [["info", "Info"], ...src];
+    const src = [["json", "JSON"], ["yaml", "YAML"], ...(r.text?.div ? [["narrative", "Narrative"]] : [])];
+    const tabIds = rt === "StructureDefinition" ? [["diff", "Differential"], ["snap", "Snapshot"], ["usedby", "Used by"], ...src]
+        : rt === "ValueSet" ? [["compose", "Compose"], ["codes", "Codes"], ["usedby", "Used by"], ...src]
+        : rt === "CodeSystem" ? [["concepts", "Concepts"], ["usedby", "Used by"], ...src] : [["info", "Info"], ...src];
     const tab = tabIds.some(t => t[0] === opts.tab) ? opts.tab! : tabIds[0]![0]!;
     const q = (opts.q ?? "").trim().toLowerCase();
 
@@ -53,11 +55,44 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     ].filter(Boolean) as Array<{ key: string; value: string; href?: string }>;
 
     let elements: any = null, compose: any = null, codes: any = null, source: null | { lang: string; html: string } = null;
-    if (tab === "json" || tab === "yaml") {
+    let narrative: null | { status: string; html: string } = null;
+    type UbRow = { kind: string; label: string; title: string; href?: string; pkg: string; where: string[] };
+    let usedBy: null | { q: string; summary: string; rows: UbRow[]; prevHref?: string; nextHref?: string } = null;
+    // Used by: matched and explained inside Postgres (one statement) — parsing thousands of resources in JS hung Hyper on base types.
+    // Used by: read from the precomputed fhir_studio.refs index (filled by fhirStudio.indexRefs at load), one page at a time.
+    if (tab === "usedby" && r.url) {
+        const size = 50, page = Math.max(1, Math.floor(Number(opts.page) || 1));
+        const pend: any[] = await ctx.fns.procs.db.select({
+            sql: `select count(*)::int n from fhir_studio.project_packages pp join fhir_studio.packages p on p.name = pp.name and p.version = pp.version where pp.project = ? and p.refs_indexed_at is null`,
+            params: [opts.project] });
+        const like = q ? `%${q.replace(/[\\%_]/g, m => "\\" + m)}%` : null;
+        const hits: any[] = await ctx.fns.procs.db.select({
+            sql: `with g as (
+                    select f.src_kind, f.src_url, f.src_name, max(f.src_title) src_title,
+                           array_agg(distinct case when f.path = '' then f.how else f.path || ' · ' || f.how end) as "where",
+                           string_agg(distinct f.pkg_name || '@' || f.pkg_version, ', ') pkgs
+                    from fhir_studio.refs f join fhir_studio.project_packages pp on pp.name = f.pkg_name and pp.version = f.pkg_version
+                    where pp.project = ? and f.target = ?
+                      and (?::text is null or f.src_name ilike ? or f.src_title ilike ? or f.path ilike ? or f.how ilike ?)
+                    group by f.src_kind, f.src_url, f.src_name)
+                  select *, count(*) over ()::int total from g order by src_kind, src_name limit ? offset ?`,
+            params: [opts.project, String(r.url).split("|")[0], like, like, like, like, like, size, (page - 1) * size] });
+        const total = Number(hits[0]?.total ?? 0), pages = Math.max(1, Math.ceil(total / size));
+        const rows: UbRow[] = hits.map(h => ({ kind: h.src_kind, label: h.src_name ?? tail(h.src_url ?? ""), title: h.src_title ?? "", href: link(h.src_url), pkg: h.pkgs, where: h.where }));
+        const keep = { tab: "usedby", ...(opts.q ? { q: opts.q } : {}) };
+        usedBy = {
+            q: opts.q ?? "", rows,
+            summary: `${total} resources in the project refer to it${pages > 1 ? ` · page ${page} of ${pages}` : ""}${pend[0]?.n ? ` · ${pend[0].n} packages not indexed yet` : ""}`,
+            prevHref: page > 1 ? self({ ...keep, page: page - 1 }) : undefined,
+            nextHref: page < pages ? self({ ...keep, page: page + 1 }) : undefined,
+        };
+    }
+    if (tab === "narrative") narrative = { status: r.text?.status ?? "", html: ctx.fns.rpc.cleanHtml({ html: String(r.text?.div ?? "").replace(/<img\b(?![^>]*\bsrc\s*=\s*["']?(?:https?:|data:image))[^>]*>/gi, "") }) };
+    else if (tab === "json" || tab === "yaml") {
         const code = tab === "json" ? JSON.stringify(r, null, 2) : Bun.YAML.stringify(r, null, 2);
         source = { lang: tab, html: await ctx.fns.markdown.highlight({ code, lang: tab }) };
     }
-    else if (rt === "StructureDefinition") {
+    else if (rt === "StructureDefinition" && tab !== "usedby") {
         const snap: any[] = r.snapshot?.element ?? [];
         const diff: any[] = r.differential?.element ?? [];
         const diffIds = new Set(diff.map(e => e.id ?? e.path));
@@ -72,6 +107,8 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         const valueOf = (e: any, prefix: string) => { const k = Object.keys(e).find(k => k.startsWith(prefix)); return k ? { kind: prefix === "fixed" ? "=" : "≈", v: e[k] } : null; };
         const fmt = (v: any) => typeof v === "object" ? (v.coding ? v.coding.map((c: any) => `${c.system ? tail(c.system) + "#" : ""}${c.code}`).join(", ") : v.system || v.code ? `${v.system ? tail(v.system) + "#" : ""}${v.code ?? ""}` : JSON.stringify(v)) : String(v);
         const rootType = r.type;
+        const md = (s?: string) => s ? String((Bun as any).markdown.html(String(s).replace(/</g, "&lt;"))).replace(/href="(?!https?:|#|mailto:)/g, 'href="https://hl7.org/fhir/R4/').replace(/<a href=/g, '<a target="_blank" rel="noopener" href=') : "";
+        const MAPS: Record<string, string> = { v2: "HL7 v2", rim: "RIM", w5: "FiveWs", cda: "CDA", workflow: "Workflow", loinc: "LOINC", snomed: "SNOMED CT", sct: "SNOMED CT", "sct-concept": "SNOMED CT concept", "sct-attr": "SNOMED CT attribute", "argonaut-dq-dstu2": "Argonaut DQ", "us-core": "US Core", ihe: "IHE", openehr: "openEHR", "quick": "QUICK", "qdm": "QDM", "dex": "DEX", "fivews": "FiveWs", "interface": "Interface", "objimpl": "Object impl", "iso11179": "ISO 11179", "servd": "ServD", "dicom": "DICOM", "ncpdp": "NCPDP", "x12": "X12", "udi": "UDI", "vcard": "vCard", "pdq": "PDQ", "orim": "ORIM" };
         elements = {
             summary: `${rows.length} of ${base.length} elements · ${diff.length} in differential`,
             q: opts.q ?? "",
@@ -105,7 +142,47 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
                     typeNote: types.length > 12 ? `${types.length} types (any)` : "",
                     binding: e.binding?.valueSet ? { strength: e.binding.strength ?? "", label: vsTitles.get(e.binding.valueSet) ?? tail(e.binding.valueSet), href: link(e.binding.valueSet) } : null,
                     value: fx ? `${fx.kind} ${fmt(fx.v)}` : "",
+
                     short: e.short ?? "",
+                    drawer: {
+                        path: id, link: self({ tab, el: id }), open: opts.el === id,
+                        origin: inDiff ? "defined or changed in this profile" : "inherited",
+                        cardChange: e.base && (e.base.min !== e.min || e.base.max !== e.max) ? `${e.base.min}..${e.base.max} → ${e.min}..${e.max}` : "",
+                        basePath: e.base && e.base.path !== e.path ? e.base.path : "",
+                        short: e.short ?? "",
+                        match: (() => {
+                            const k = Object.keys(e).find(k => /^(pattern|fixed)[A-Z]/.test(k));
+                            if (!k) return null;
+                            const v = e[k];
+                            const codings = v && typeof v === "object" && (v.coding || v.code) ? (v.coding ?? [v]).map((c: any) => ({ system: tail(c.system ?? ""), code: String(c.code ?? ""), display: c.display ?? "" })) : [];
+                            return { kind: k.startsWith("fixed") ? "fixed" : "pattern", type: k.replace(/^(pattern|fixed)/, ""), codings, text: codings.length ? "" : typeof v === "object" ? JSON.stringify(v) : String(v) };
+                        })(),
+                        slicing: e.slicing ? {
+                            discriminators: (e.slicing.discriminator ?? []).map((d: any) => ({ type: d.type ?? "", path: d.path ?? "" })),
+                            rules: e.slicing.rules ?? "",
+                            rulesText: e.slicing.rules === "closed" ? "Only the slices defined here are allowed" : e.slicing.rules === "openAtEnd" ? "Other items allowed, but only after the defined slices" : "Other items are allowed besides the defined slices",
+                            ordered: !!e.slicing.ordered, description: e.slicing.description ?? "",
+                        } : null,
+                        sliceName: e.sliceName ?? "",
+                        binding: e.binding ? {
+                            strength: e.binding.strength ?? "",
+                            strengthText: ({ required: "Value must come from this value set", extensible: "Use a code from this value set when one fits; others only if none does", preferred: "Recommended value set, not enforced", example: "Just an example of suitable codes" } as Record<string, string>)[e.binding.strength] ?? "",
+                            label: e.binding.valueSet ? (vsTitles.get(e.binding.valueSet) ?? tail(e.binding.valueSet)) : "",
+                            url: e.binding.valueSet ?? "",
+                            href: e.binding.valueSet ? link(e.binding.valueSet) : undefined, description: e.binding.description ?? "",
+                        } : null,
+                        definitionHtml: md(e.definition),
+                        requirementsHtml: md(e.requirements),
+                        commentHtml: md(e.comment),
+                        aliases: e.alias ?? [],
+                        missing: e.meaningWhenMissing ?? "",
+                        maxLength: e.maxLength != null ? String(e.maxLength) : "",
+                        modifierReason: e.isModifier && e.isModifierReason ? e.isModifierReason : "",
+                        rules: (e.constraint ?? []).filter((c: any) => !["ele-1", "ext-1"].includes(c.key)).map((c: any) => ({ key: c.key, severity: c.severity ?? "", human: c.human ?? "", expression: c.expression ?? "" })),
+                        extensions: (e.extension ?? []).map((x: any) => tail(x.url)),
+                        mappings: (e.mapping ?? []).map((mm: any) => ({ label: MAPS[mm.identity] ?? mm.identity, map: String(mm.map ?? ""), empty: /^(n\/a|na)\b/i.test(String(mm.map ?? "").trim()) })),
+                        examples: (e.example ?? []).map((x: any) => { const k = Object.keys(x).find(k => k.startsWith("value")); return `${x.label ? x.label + ": " : ""}${k ? fmt(x[k]) : ""}`; }),
+                    },
                     slicing: e.slicing ? `sliced by ${(e.slicing.discriminator ?? []).map((d: any) => `${d.type}:${d.path}`).join(", ")} (${e.slicing.rules ?? ""})` : "",
                 };
             }),
@@ -120,7 +197,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
             note: !inc.concept && !inc.filter && inc.system ? "all codes of the system" : "",
         }));
         compose = { parts: [...part("include"), ...part("exclude")], expansion: r.expansion ? `has a stored expansion with ${r.expansion.contains?.length ?? 0} codes (Codes tab)` : "" };
-    } else if (rt === "ValueSet" || rt === "CodeSystem") {
+    } else if ((rt === "ValueSet" || rt === "CodeSystem") && tab !== "usedby") {
         type Row = { code: string; display: string; system: string; definition: string; depth: number };
         const out: Row[] = []; const notes: string[] = [];
         const walk = (cs: any[], system: string, depth: number) => { for (const c of cs ?? []) { out.push({ code: c.code, display: c.display ?? "", system, definition: c.definition ?? "", depth }); walk(c.concept, system, depth + 1); } };
@@ -162,6 +239,18 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         };
     }
     const pkgHref = pkgId ? ctx.fns.rpc.url({ fn: "fhirStudio.packageView", params: { project: opts.project, package: pkgId } }) : undefined;
+    const chain: Array<{ label: string; title: string; href?: string; current: boolean }> = [];
+    if (rt === "StructureDefinition") {
+        chain.push({ label: r.name ?? tail(r.url ?? r.id), title: r.url ?? "", current: true });
+        let base: string | undefined = r.baseDefinition;
+        const seen = new Set<string>([String(r.url ?? "")]);
+        while (base && !seen.has(base.split("|")[0]!) && chain.length < 15) {
+            seen.add(base.split("|")[0]!);
+            const b: any = await m.resolve(base.split("|")[0]!, {}).catch(() => null);
+            chain.unshift({ label: b?.name ?? tail(base), title: base, href: link(base), current: false });
+            base = b?.baseDefinition;
+        }
+    }
     const groupTab = rt === "StructureDefinition" ? (r.type === "Extension" ? "extensions" : "profiles") : rt === "ValueSet" ? "valuesets" : rt === "CodeSystem" ? "codesystems" : rt === "SearchParameter" ? "searchparams" : "other";
     const model = {
         crumbs: [
@@ -171,13 +260,14 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         ],
         title: r.title ?? r.name ?? r.id,
         meta: `${rt}${rt === "StructureDefinition" ? ` · ${r.type === "Extension" ? "extension" : r.kind} · ${r.derivation ?? ""}` : ""} · ${r.url ?? ""}${r.version ? "|" + r.version : ""}`,
+        search: { project: opts.project, placeholder: "Search canonicals…" },
         links: [
             { id: "installed", label: "Installed", href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: opts.project } }), active: false },
             { id: "search", label: "Search canonicals", href: ctx.fns.rpc.url({ fn: "fhirStudio.searchView", params: { project: opts.project } }), active: false },
         ],
         tab,
         tabs: tabIds.map(([id, label]) => ({ id: id!, label: label!, href: self({ tab: id }) })),
-        fields, elements, compose, codes, source,
+        chain, fields, elements, compose, codes, source, narrative, usedBy,
         filter: { action: "/rpc/fhirStudio.resourceView", hidden: [{ name: "project", value: opts.project }, { name: "url", value: opts.url }, ...(opts.package ? [{ name: "package", value: opts.package }] : []), ...(opts.version ? [{ name: "version", value: opts.version }] : []), { name: "tab", value: tab }] },
     };
     return opts.onlyModel ? model : ctx.fns.fhirStudio.resourceDraw(model);
