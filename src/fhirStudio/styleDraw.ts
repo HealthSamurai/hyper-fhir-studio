@@ -62,6 +62,26 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .fp-table tbody tr:last-child td{border-bottom:0}
 .fhir-studio .fp-table.fp-zebra tbody tr:nth-child(even){background:var(--fp-bg2)}
 .fhir-studio .fp-table.fp-zebra tbody tr:hover{background:var(--fp-hover)}
+.fhir-studio .fp-rlist{list-style:none;margin:0;padding:0 0 0 12px;font-size:14px}
+.fhir-studio .fp-rlist li{display:flex;align-items:center;gap:10px;height:34px;padding:0 16px;border-bottom:1px solid var(--fp-border);min-width:0}
+.fhir-studio .fp-rlist li:hover{background:var(--fp-hover)}
+.fhir-studio .fp-rlist li.fp-rg{height:30px;margin-top:8px;font-size:12px;font-weight:600;color:var(--fp-text2);text-transform:uppercase;letter-spacing:.04em;background:none}
+.fhir-studio .fp-rlist li.fp-rg span{font-weight:400;color:var(--fp-text3)}
+.fhir-studio .fp-gd>summary{display:flex;align-items:center;gap:6px;height:34px;padding:0 16px;border-bottom:1px solid var(--fp-border);font-size:12px;font-weight:600;color:var(--fp-text2);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;list-style:none;user-select:none}
+.fhir-studio .fp-gd>summary::-webkit-details-marker{display:none}
+.fhir-studio .fp-gd>summary::before{content:"";width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .12s}
+.fhir-studio .fp-gd[open]>summary::before{transform:rotate(90deg)}
+.fhir-studio .fp-gd>summary:hover{background:var(--fp-hover,#f9fafb)}
+.fhir-studio .fp-gd>summary span{font-weight:400;color:var(--fp-text3)}
+.fhir-studio .fp-rlist li.fp-r2{height:auto;min-height:34px;padding-top:5px;padding-bottom:5px;align-items:flex-start}
+.fhir-studio .fp-rlist li.fp-r2 .fp-rd{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fhir-studio .fp-rlist .fp-rs{display:block;font-family:var(--fp-mono,ui-monospace,monospace);font-size:12px;color:var(--fp-text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fhir-studio .fp-rlist .fp-ri{flex:none;display:inline-flex;color:var(--fp-text3)}
+.fhir-studio .fp-rlist .fp-ri svg{width:16px;height:16px;stroke-width:1.75}
+.fhir-studio .fp-rlist .fp-rn{flex:none;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fhir-studio .fp-rlist .fp-rd{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fp-text2);font-size:13px}
+.fhir-studio .fp-rlist .fp-rdesc{color:var(--fp-text)}
+.fhir-studio .fp-rlist .fp-rt{flex:none;max-width:30%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--fp-text2);background:var(--fp-bg2);border-radius:4px;padding:1px 6px}
 .fhir-studio .fp-table .fp-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fhir-studio .fp-table .fp-nw{white-space:nowrap}
 .fhir-studio .fp-table tr.fp-row{position:relative}

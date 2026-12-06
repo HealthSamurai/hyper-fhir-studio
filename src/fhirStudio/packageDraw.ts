@@ -3,8 +3,8 @@
  *
  * Pure placement: breadcrumb bar, title block, brand tab strip (Info + one tab per resource group with counts), then
  * either the Info tab (General key/value rows, Dependencies with the installed version as a toned badge, Used by,
- * Resources by type table) or a resource list: search box (GET) and a zebra table whose first column links to the
- * resource view, with a footer count line.
+ * Resources by type table) or a resource list: search box (GET) and a compact one-line-per-resource list — type icon,
+ * name linking to the resource view, muted description, short type tag — with a footer count line.
  * @param opts.nav Title, meta line and section links
  * @param opts.crumbs Breadcrumbs
  * @param opts.tab Id of the open tab
@@ -25,7 +25,7 @@ export default function (ctx: Context, _session: Session | null, opts: {
     };
     list: null | {
         title: string; q: string; summary: string; columns: string[];
-        rows: Array<{ name: string; url: string; href: string; tags: string[] }>;
+        rows: Array<{ group?: string; sub?: string; name: string; title?: string; url: string; fullUrl: string; href: string; description: string; icon: string; iconLabel: string; tag: string }>;
         empty: string;
         form: { action: string; hidden: Array<{ name: string; value: string }> };
     };
@@ -51,11 +51,13 @@ export default function (ctx: Context, _session: Session | null, opts: {
         const form = `<form class="fp-filter" method="get" action="${esc(l.form.action)}">`
             + l.form.hidden.map(h => `<input type="hidden" name="${esc(h.name)}" value="${esc(h.value)}">`).join("")
             + `<label class="fp-search">${searchIcon}<span class="fp-sr">Filter</span><input type="search" name="q" value="${esc(l.q)}" placeholder="Search ${esc(l.title)} by url or name" autocomplete="off"></label></form>`;
-        const [first, ...rest] = l.columns;
-        const rows = l.rows.map(r => `<tr><td style="padding-left:28px;white-space:normal"><div>${r.href ? `<a href="${esc(r.href)}" data-canvas-open="replace">${esc(r.name)}</a>` : esc(r.name)}</div><div class="fp-xs fp-muted fp-mono" style="font-size:11px">${esc(r.url)}</div></td>${r.tags.map(t => `<td class="fp-nw fp-muted">${esc(t)}</td>`).join("")}</tr>`).join("");
-        const table = l.rows.length
-            ? `<table class="fp-table fp-zebra"><thead><tr><th style="padding-left:28px">${esc(first ?? "Name")}</th>${rest.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`
-            : `<div class="fp-empty">${esc(l.empty)}</div>`;
+        const rowHtml = (r: typeof l.rows[number]) => `<li${r.sub ? ` class="fp-r2"` : ""} title="${esc([r.title, r.fullUrl || r.url].filter(Boolean).join("\n"))}"><span class="fp-rn">${r.href ? `<a href="${esc(r.href)}" data-canvas-open="replace">${esc(r.name)}</a>` : esc(r.name)}</span><span class="fp-rd">${r.sub ? `<span class="fp-rs">${esc(r.sub)}</span>` : ""}<span class="fp-rdesc">${esc(r.description || "")}</span></span>${r.tag ? `<span class="fp-rt">${esc(r.tag)}</span>` : ""}</li>`;
+        const groups: Array<{ name: string; rows: typeof l.rows }> = [];
+        for (const r of l.rows) { const g = r.group ?? ""; if (groups.at(-1)?.name !== g) groups.push({ name: g, rows: [] }); groups.at(-1)!.rows.push(r); }
+        const grouped = groups.some(g => g.name);
+        const table = !l.rows.length ? `<div class="fp-empty">${esc(l.empty)}</div>`
+            : !grouped ? `<ul class="fp-rlist">${l.rows.map(rowHtml).join("")}</ul>`
+            : `<div class="fp-groups">${groups.map(g => `<details class="fp-gd"${l.q ? " open" : ""}><summary>${esc(g.name || "Other")} <span>${g.rows.length}</span></summary><ul class="fp-rlist">${g.rows.map(rowHtml).join("")}</ul></details>`).join("")}</div>`;
         body = form + table + `<div class="fp-footer">${esc(l.summary)}</div>`;
     }
     return `<section class="fhir-studio">${ctx.fns.fhirStudio.styleDraw({})}${head}${body}</section>`;

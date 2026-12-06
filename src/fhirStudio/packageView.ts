@@ -8,7 +8,7 @@
  * @view
  * @param opts.project Project name
  * @param opts.package Package name or name@version
- * @param opts.tab info, profiles, extensions, valuesets, codesystems, searchparams or other @default "info"
+ * @param opts.tab info, resources, profiles, extensions, logical, datatypes, valuesets, codesystems, searchparams or other @default "info"
  * @param opts.q Filter the list by url or name substring
  * @param opts.onlyModel Return the model instead of HTML
  */
@@ -21,10 +21,19 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     let pj: any = {};
     try { pj = await m.packageJson(pkg.name); } catch {}
     const all: any[] = (await m.searchEntries({ package: { name: pkg.name, version: pkg.version } })).filter((e: any) => e.url);
-    const groupOf = (e: any) => e.resourceType === "StructureDefinition" ? (e.type === "Extension" ? "extensions" : "profiles")
+    const sdFull = new Map<string, any>((await m.searchEntries({ package: { name: pkg.name, version: pkg.version }, withResource: true, files: all.filter((e: any) => e.resourceType === "StructureDefinition").map((e: any) => e.file) })).map((e: any) => [e.file, e.resource]));
+    const sdGroup = (e: any) => {
+        const r = sdFull.get(e.file) ?? {}; const kind = r.kind ?? e.kind;
+        if ((r.type ?? e.type) === "Extension") return "extensions";
+        if (kind === "logical") return "logical";
+        if (kind === "primitive-type" || kind === "complex-type") return "datatypes";
+        return r.derivation === "specialization" ? "resources" : "profiles";
+    };
+    const groupOf = (e: any) => e.resourceType === "StructureDefinition" ? sdGroup(e)
         : e.resourceType === "ValueSet" ? "valuesets" : e.resourceType === "CodeSystem" ? "codesystems" : e.resourceType === "SearchParameter" ? "searchparams" : "other";
     const groups = [
-        { id: "profiles", label: "Profiles" }, { id: "extensions", label: "Extensions" }, { id: "valuesets", label: "ValueSets" },
+        { id: "resources", label: "Resources" }, { id: "profiles", label: "Profiles" }, { id: "extensions", label: "Extensions" },
+        { id: "logical", label: "Logical Models" }, { id: "datatypes", label: "Data Types" }, { id: "valuesets", label: "ValueSets" },
         { id: "codesystems", label: "CodeSystems" }, { id: "searchparams", label: "SearchParams" }, { id: "other", label: "Other" },
     ];
     const counts: Record<string, number> = {}; for (const e of all) counts[groupOf(e)] = (counts[groupOf(e)] ?? 0) + 1;
@@ -61,25 +70,44 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         const q = (opts.q ?? "").trim().toLowerCase();
         let rows = all.filter(e => groupOf(e) === tab);
         if (q) rows = rows.filter(e => (e.url ?? e.id).toLowerCase().includes(q));
-        rows.sort((a, b) => String(a.url).localeCompare(String(b.url)));
+        const baseOf = (e: any) => String(sdFull.get(e.file)?.type ?? e.type ?? "").split("/").pop() ?? "";
+        rows.sort((a, b) => (tab === "profiles" ? baseOf(a).localeCompare(baseOf(b)) : 0) || String(a.url).localeCompare(String(b.url)));
         const shown = rows.slice(0, 300);
         const full = new Map<string, any>((await m.searchEntries({ package: { name: pkg.name, version: pkg.version }, withResource: true, files: shown.map(e => e.file) })).map((e: any) => [e.file, e.resource]));
         const res: any[] = shown.map(e => full.get(e.file) ?? null);
         const canon = (pkg.canonical ?? "").replace(/\/$/, "");
+        const icons = ctx.fns.fhirStudio.typeIcons({});
+        const svgs: Record<string, string> = {};
+        for (const n of new Set(["shapes", "type", "braces", "box", "puzzle", "list-checks", "book-open", "search", ...shown.map(e => icons.icons[e.resourceType] ?? icons.fallback)])) {
+            try { svgs[n] = (await ctx.fns.icons.get({ name: n })).svg.replace(/<!--[\s\S]*?-->/, "").replace(/\s+/g, " ").replace(/class="[^"]*"/, 'aria-hidden="true"').trim(); } catch { svgs[n] = ""; }
+        }
         list = {
             title: groups.find(g => g.id === tab)!.label,
             q: opts.q ?? "",
             summary: `${rows.length} ${q ? "matching" : "resources"}${rows.length > shown.length ? ` · first ${shown.length}` : ""}`,
-            columns: tab === "searchparams" ? ["Name / url", "Code", "Type", "Base"] : tab === "valuesets" || tab === "codesystems" ? ["Name / url", "Status", "Content", "Version"] : ["Name / url", "Kind", "Type", "Derivation"],
+            columns: [],
             rows: shown.map((e, i) => {
                 const r = res[i] ?? {};
                 const urlShort = canon && e.url?.startsWith(canon) ? "…" + e.url.slice(canon.length) : (e.url ?? e.id);
-                const tags = tab === "searchparams" ? [r.code ?? "", r.type ?? e.type ?? "", (r.base ?? []).join(", ")]
-                    : tab === "valuesets" ? [r.status ?? "", r.compose ? `${(r.compose.include ?? []).length} include${(r.compose.exclude ?? []).length ? ` · ${r.compose.exclude.length} exclude` : ""}` : r.expansion ? "expansion" : "—", e.version ?? "—"]
-                    : tab === "codesystems" ? [r.status ?? "", `${r.content ?? "—"}${r.count ?? r.concept?.length ? ` · ${r.count ?? r.concept.length} codes` : ""}`, e.version ?? "—"]
-                    : tab === "other" ? [e.resourceType, e.kind ?? "", e.version ?? "—"]
-                    : [r.kind ?? e.kind ?? "", r.type ?? e.type ?? "", r.derivation ?? ""];
-                return { name: r.title ?? r.name ?? e.id, url: urlShort, href: e.url ? resHref(e.url, e.version) : "", tags };
+                const last = (u: string) => String(u ?? "").split("/").pop() ?? "";
+                const kind = r.kind ?? e.kind ?? "";
+                const iconName = tab === "logical" ? "shapes" : tab === "datatypes" ? (kind === "primitive-type" ? "type" : "braces") : tab === "profiles" || tab === "resources" ? "box"
+                    : tab === "extensions" ? "puzzle" : tab === "valuesets" ? "list-checks" : tab === "codesystems" ? "book-open" : tab === "searchparams" ? "search"
+                    : (icons.icons[e.resourceType] ?? icons.fallback);
+                const diff: any[] = r.differential?.element ?? [];
+                const parent = last(r.baseDefinition);
+                const tag = tab === "datatypes" ? last(r.type ?? e.type) : tab === "profiles" ? (parent && parent !== last(r.type ?? e.type) ? `← ${parent}` : "")
+                    : tab === "resources" ? (parent ? `← ${parent}` : "")
+                    : tab === "logical" ? `${(r.snapshot?.element ?? diff).length} elements`
+                    : tab === "extensions" ? (() => { const v = diff.find(x => x.path === "Extension.value[x]" || /^Extension\.value[A-Z]/.test(x.path)); const codes = (v?.type ?? []).map((t: any) => t.code); if (codes.length) return codes.length > 2 ? `${codes.slice(0, 2).join(" | ")} +${codes.length - 2}` : codes.join(" | "); return diff.some(x => x.path === "Extension.extension" && x.sliceName) ? "complex" : ""; })()
+                    : tab === "searchparams" ? `${(r.base ?? []).join(", ")}.${r.code ?? ""} · ${r.type ?? ""}`
+                    : tab === "valuesets" ? (r.status ?? "")
+                    : tab === "codesystems" ? `${r.content ?? ""}${r.count ?? r.concept?.length ? ` · ${r.count ?? r.concept.length}` : ""}`
+                    : e.resourceType;
+                const description = String(r.description ?? "").replace(/[*_`#>\[\]]/g, "").replace(/\(http[^)]*\)/g, "").replace(/\s+/g, " ").trim().split(/(?<=\.)\s+/).filter(x => !/inherits from|refer to it for scope|^this (profile|extension) (is|was) (based|derived)/i.test(x))[0]?.replace(/^(The |This )?/, "").replace(/^\w/, c => c.toUpperCase()).replace(/(.{117}).{3,}/, "$1…") ?? "";
+                const sub = tab === "extensions" ? (() => { const on = [...new Set((r.context ?? []).map((c: any) => String(c.expression ?? "").replace(/\('[^']*'\)/g, "(…)")).filter(Boolean))] as string[]; return on.length ? `on ${on.length > 6 ? `${on.slice(0, 6).join(", ")} +${on.length - 6}` : on.join(", ")}` : ""; })() : "";
+                const group = tab === "profiles" ? last(r.type ?? e.type) : "";
+                return { group, sub, name: r.name ?? r.title ?? e.id, title: r.title ?? "", url: urlShort, fullUrl: e.url ?? "", href: e.url ? resHref(e.url, e.version) : "", description, icon: svgs[iconName] ?? "", iconLabel: tab === "datatypes" ? kind : tab === "other" ? e.resourceType : groups.find(g => g.id === tab)!.label, tag };
             }),
             empty: q ? "Nothing matches the filter." : "No resources of this kind in the package.",
             form: { action: "/rpc/fhirStudio.packageView", hidden: [{ name: "project", value: opts.project }, { name: "package", value: pkgId }, { name: "tab", value: tab }] },
