@@ -21,7 +21,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     let pj: any = {};
     try { pj = await m.packageJson(pkg.name); } catch {}
     const all: any[] = (await m.searchEntries({ package: { name: pkg.name, version: pkg.version } })).filter((e: any) => e.url);
-    const sdFull = new Map<string, any>((await m.searchEntries({ package: { name: pkg.name, version: pkg.version }, withResource: true, files: all.filter((e: any) => e.resourceType === "StructureDefinition").map((e: any) => e.file) })).map((e: any) => [e.file, e.resource]));
+    const sdFull = new Map<string, any>((await m.searchEntries({ package: { name: pkg.name, version: pkg.version }, withResource: true, files: all.filter((e: any) => e.resourceType === "StructureDefinition" || e.resourceType === "ValueSet").map((e: any) => e.file) })).map((e: any) => [e.file, e.resource]));
     const sdGroup = (e: any) => {
         const r = sdFull.get(e.file) ?? {}; const kind = r.kind ?? e.kind;
         if ((r.type ?? e.type) === "Extension") return "extensions";
@@ -71,7 +71,13 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         let rows = all.filter(e => groupOf(e) === tab);
         if (q) rows = rows.filter(e => (e.url ?? e.id).toLowerCase().includes(q));
         const baseOf = (e: any) => String(sdFull.get(e.file)?.type ?? e.type ?? "").split("/").pop() ?? "";
-        rows.sort((a, b) => (tab === "profiles" ? baseOf(a).localeCompare(baseOf(b)) : 0) || String(a.url).localeCompare(String(b.url)));
+        const countConcepts = (cs: any[] = []): number => cs.reduce((k, c) => k + 1 + countConcepts(c.concept), 0);
+        const ctxRoots = (e: any) => [...new Set(((sdFull.get(e.file)?.context ?? []) as any[]).map(c => String(c.expression ?? "").split(".")[0]).filter(Boolean))] as string[];
+        const extGroup = (e: any) => ctxRoots(e)[0] ?? "Any";
+        const sysName = (u: string) => { const m: Record<string, string> = { "http://loinc.org": "LOINC", "http://snomed.info/sct": "SNOMED CT", "urn:ietf:bcp:47": "BCP-47", "urn:oid:2.16.840.1.113883.6.238": "CDC Race & Ethnicity", "http://www.ama-assn.org/go/cpt": "CPT", "http://hl7.org/fhir/sid/icd-10-cm": "ICD-10-CM", "http://www.cms.gov/Medicare/Coding/ICD10": "ICD-10-PCS", "http://www.nubc.org/patient-discharge": "NUBC", "urn:iso:std:iso:3166": "ISO 3166", "http://unitsofmeasure.org": "UCUM", "http://www.nlm.nih.gov/research/umls/rxnorm": "RxNorm", "http://hl7.org/fhir/sid/cvx": "CVX" }; return m[u] ?? (u.split(/[\/:]/).filter(Boolean).pop() || u); };
+        const vsSystems = (e: any) => { const inc: any[] = sdFull.get(e.file)?.compose?.include ?? []; const sys = [...new Set(inc.filter(i => i.system).map(i => sysName(String(i.system))))] as string[]; sys.sort((a, b) => Number(a === "v3-NullFlavor") - Number(b === "v3-NullFlavor")); return sys.length ? sys : inc.some(i => i.valueSet?.length) ? ["Other value sets"] : []; };
+        const vsGroup = (e: any) => vsSystems(e)[0] ?? "Expansion only";
+        rows.sort((a, b) => (tab === "profiles" ? baseOf(a).localeCompare(baseOf(b)) : tab === "extensions" ? extGroup(a).localeCompare(extGroup(b)) : tab === "valuesets" ? vsGroup(a).localeCompare(vsGroup(b)) : 0) || String(a.url).localeCompare(String(b.url)));
         const shown = rows.slice(0, 300);
         const full = new Map<string, any>((await m.searchEntries({ package: { name: pkg.name, version: pkg.version }, withResource: true, files: shown.map(e => e.file) })).map((e: any) => [e.file, e.resource]));
         const res: any[] = shown.map(e => full.get(e.file) ?? null);
@@ -101,12 +107,12 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
                     : tab === "logical" ? `${(r.snapshot?.element ?? diff).length} elements`
                     : tab === "extensions" ? (() => { const v = diff.find(x => x.path === "Extension.value[x]" || /^Extension\.value[A-Z]/.test(x.path)); const codes = (v?.type ?? []).map((t: any) => t.code); if (codes.length) return codes.length > 2 ? `${codes.slice(0, 2).join(" | ")} +${codes.length - 2}` : codes.join(" | "); return diff.some(x => x.path === "Extension.extension" && x.sliceName) ? "complex" : ""; })()
                     : tab === "searchparams" ? `${(r.base ?? []).join(", ")}.${r.code ?? ""} · ${r.type ?? ""}`
-                    : tab === "valuesets" ? (r.status ?? "")
-                    : tab === "codesystems" ? `${r.content ?? ""}${r.count ?? r.concept?.length ? ` · ${r.count ?? r.concept.length}` : ""}`
+                    : tab === "valuesets" ? (() => { const inc: any[] = r.compose?.include ?? []; const n = inc.reduce((k, i) => k + (i.concept?.length ?? 0), 0); return n ? `${n} code${n > 1 ? "s" : ""}` : inc.some(i => i.filter?.length) ? "filter" : inc.some(i => i.system) ? "all codes" : ""; })()
+                    : tab === "codesystems" ? (() => { const n = r.count ?? countConcepts(r.concept); const c = r.content && r.content !== "complete" ? `${r.content} · ` : ""; return `${c}${n} code${n === 1 ? "" : "s"}`; })()
                     : e.resourceType;
                 const description = String(r.description ?? "").replace(/[*_`#>\[\]]/g, "").replace(/\(http[^)]*\)/g, "").replace(/\s+/g, " ").trim().split(/(?<=\.)\s+/).filter(x => !/inherits from|refer to it for scope|^this (profile|extension) (is|was) (based|derived)/i.test(x))[0]?.replace(/^(The |This )?/, "").replace(/^\w/, c => c.toUpperCase()).replace(/(.{117}).{3,}/, "$1…") ?? "";
-                const sub = tab === "extensions" ? (() => { const on = [...new Set((r.context ?? []).map((c: any) => String(c.expression ?? "").replace(/\('[^']*'\)/g, "(…)")).filter(Boolean))] as string[]; return on.length ? `on ${on.length > 6 ? `${on.slice(0, 6).join(", ")} +${on.length - 6}` : on.join(", ")}` : ""; })() : "";
-                const group = tab === "profiles" ? last(r.type ?? e.type) : "";
+                const sub = tab === "valuesets" ? (vsSystems(e).length > 1 ? `+${vsSystems(e).length - 1} more` : "") : tab === "extensions" ? (() => { const g = extGroup(e); const paths = [...new Set(((r.context ?? []) as any[]).map(c => String(c.expression ?? "")).filter(x => x.startsWith(g + ".")).map(x => x.slice(g.length)))]; const others = ctxRoots(e).slice(1); return [paths.length ? (paths.length > 1 ? `${paths[0]} +${paths.length - 1}` : paths[0]) : "", others.length ? `+${others.length} more` : ""].filter(Boolean).join("  "); })() : "";
+                const group = tab === "profiles" ? last(r.type ?? e.type) : tab === "extensions" ? extGroup(e) : tab === "valuesets" ? vsGroup(e) : "";
                 return { group, sub, name: r.name ?? r.title ?? e.id, title: r.title ?? "", url: urlShort, fullUrl: e.url ?? "", href: e.url ? resHref(e.url, e.version) : "", description, icon: svgs[iconName] ?? "", iconLabel: tab === "datatypes" ? kind : tab === "other" ? e.resourceType : groups.find(g => g.id === tab)!.label, tag };
             }),
             empty: q ? "Nothing matches the filter." : "No resources of this kind in the package.",

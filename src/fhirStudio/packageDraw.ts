@@ -51,7 +51,7 @@ export default function (ctx: Context, _session: Session | null, opts: {
         const form = `<form class="fp-filter" method="get" action="${esc(l.form.action)}">`
             + l.form.hidden.map(h => `<input type="hidden" name="${esc(h.name)}" value="${esc(h.value)}">`).join("")
             + `<label class="fp-search">${searchIcon}<span class="fp-sr">Filter</span><input type="search" name="q" value="${esc(l.q)}" placeholder="Search ${esc(l.title)} by url or name" autocomplete="off"></label></form>`;
-        const rowHtml = (r: typeof l.rows[number]) => `<li${r.sub ? ` class="fp-r2"` : ""} title="${esc([r.title, r.fullUrl || r.url].filter(Boolean).join("\n"))}"><span class="fp-rn">${r.href ? `<a href="${esc(r.href)}" data-canvas-open="replace">${esc(r.name)}</a>` : esc(r.name)}</span><span class="fp-rd">${r.sub ? `<span class="fp-rs">${esc(r.sub)}</span>` : ""}<span class="fp-rdesc">${esc(r.description || "")}</span></span>${r.tag ? `<span class="fp-rt">${esc(r.tag)}</span>` : ""}</li>`;
+        const rowHtml = (r: typeof l.rows[number]) => `<li title="${esc([r.title, r.fullUrl || r.url].filter(Boolean).join("\n"))}"><span class="fp-rn">${r.href ? `<a href="${esc(r.href)}" data-canvas-open="replace">${esc(r.name)}</a>` : esc(r.name)}</span><span class="fp-rd">${r.sub ? `<span class="fp-rs">${esc(r.sub)}</span>` : ""}<span class="fp-rdesc">${esc(r.description || "")}</span></span>${r.tag ? `<span class="fp-rt">${esc(r.tag)}</span>` : ""}</li>`;
         const groups: Array<{ name: string; rows: typeof l.rows }> = [];
         for (const r of l.rows) { const g = r.group ?? ""; if (groups.at(-1)?.name !== g) groups.push({ name: g, rows: [] }); groups.at(-1)!.rows.push(r); }
         const grouped = groups.some(g => g.name);
