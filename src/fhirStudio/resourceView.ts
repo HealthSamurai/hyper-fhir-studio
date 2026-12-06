@@ -11,10 +11,10 @@
  * @param opts.url Canonical url (a trailing |version is honoured)
  * @param opts.version Canonical version constraint
  * @param opts.package Package name constraint
- * @param opts.tab Tab id: diff, snap (StructureDefinition); compose, codes (ValueSet); concepts (CodeSystem); usedby (ValueSet, CodeSystem, StructureDefinition); info (other); narrative (when text.div is present), json and yaml for every resource
+ * @param opts.tab Tab id: diff, snap (StructureDefinition); compose, codes, server (ValueSet); concepts, server (CodeSystem) — server = $expand on the terminology server; usedby (ValueSet, CodeSystem, StructureDefinition); info (other); narrative (when text.div is present), json and yaml for every resource
  * @param opts.q Filter elements or codes by substring
  * @param opts.el Element id whose detail drawer is open on load (e.g. "Patient.gender")
- * @param opts.page Page of the Used by tab (50 rows per page, from 1)
+ * @param opts.page Page of the Used by and Server tabs (50 rows per page, from 1)
  * @param opts.onlyModel Return the model instead of HTML
  */
 export default async function (ctx: Context, _session: Session | null, opts: { project: string; url: string; version?: string; package?: string; tab?: string; q?: string; el?: string; page?: number | string; onlyModel?: boolean }): Promise<any> {
@@ -35,8 +35,8 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     const rt: string = r.resourceType;
     const src = [["json", "JSON"], ["yaml", "YAML"], ...(r.text?.div ? [["narrative", "Narrative"]] : [])];
     const tabIds = rt === "StructureDefinition" ? [["diff", "Differential"], ["snap", "Snapshot"], ["usedby", "Used by"], ...src]
-        : rt === "ValueSet" ? [["compose", "Compose"], ["codes", "Codes"], ["usedby", "Used by"], ...src]
-        : rt === "CodeSystem" ? [["concepts", "Concepts"], ["usedby", "Used by"], ...src] : [["info", "Info"], ...src];
+        : rt === "ValueSet" ? [["compose", "Compose"], ["codes", "Codes"], ["server", "Server"], ["usedby", "Used by"], ...src]
+        : rt === "CodeSystem" ? [["concepts", "Concepts"], ["server", "Server"], ["usedby", "Used by"], ...src] : [["info", "Info"], ...src];
     const tab = tabIds.some(t => t[0] === opts.tab) ? opts.tab! : tabIds[0]![0]!;
     const q = (opts.q ?? "").trim().toLowerCase();
 
@@ -238,6 +238,12 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
             rows: filtered.slice(0, 1000).map(x => ({ ...x, systemLabel: tail(x.system), systemHref: rt === "ValueSet" ? link(x.system) : undefined })),
         };
     }
+    let server: any = null;
+    if (tab === "server") {
+        const selfParams: Record<string, string> = Object.fromEntries(Object.entries({ project: opts.project, url: opts.url, version: opts.version, package: opts.package, tab: "server" }).filter(([, v]) => v)) as Record<string, string>;
+        server = await ctx.fns.fhirStudio.txModel(rt === "ValueSet" ? { project: opts.project, url: r.version && r.url ? `${r.url}|${r.version}` : (r.url ?? url), q: opts.q, page: opts.page, view: "fhirStudio.resourceView", selfParams }
+            : { project: opts.project, system: r.url ?? url, q: opts.q, page: opts.page, view: "fhirStudio.resourceView", selfParams });
+    }
     const pkgHref = pkgId ? ctx.fns.rpc.url({ fn: "fhirStudio.packageView", params: { project: opts.project, package: pkgId } }) : undefined;
     const chain: Array<{ label: string; title: string; href?: string; current: boolean }> = [];
     if (rt === "StructureDefinition") {
@@ -267,7 +273,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         ],
         tab,
         tabs: tabIds.map(([id, label]) => ({ id: id!, label: label!, href: self({ tab: id }) })),
-        chain, fields, elements, compose, codes, source, narrative, usedBy,
+        chain, fields, elements, compose, codes, server, source, narrative, usedBy,
         filter: { action: "/rpc/fhirStudio.resourceView", hidden: [{ name: "project", value: opts.project }, { name: "url", value: opts.url }, ...(opts.package ? [{ name: "package", value: opts.package }] : []), ...(opts.version ? [{ name: "version", value: opts.version }] : []), { name: "tab", value: tab }] },
     };
     return opts.onlyModel ? model : ctx.fns.fhirStudio.resourceDraw(model);

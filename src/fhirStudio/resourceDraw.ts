@@ -18,6 +18,7 @@
  * @param opts.elements Element tree rows, null unless a StructureDefinition tree tab is open
  * @param opts.compose ValueSet compose parts, null unless the Compose tab is open
  * @param opts.codes Code table, null unless a Codes/Concepts tab is open
+ * @param opts.server txTableDraw model of the terminology-server expansion, null unless the Server tab is open
  * @param opts.source The resource as highlighted JSON or YAML (final Shiki HTML), null unless that tab is open
  * @param opts.usedBy Profiles, extensions and value sets of the project that refer to this ValueSet, CodeSystem or StructureDefinition (derivation, type profile, reference target), with the element or compose part where; null unless the Used by tab is open
  * @param opts.narrative text.status and the cleaned text.div html, null unless the Narrative tab is open
@@ -64,6 +65,7 @@ export default function (ctx: Context, _session: Session | null, opts: {
         q: string; summary: string; notes: string[]; showSystem: boolean; showDefinition: boolean;
         rows: Array<{ code: string; display: string; systemLabel: string; systemHref?: string; definition: string; depth: number }>;
     };
+    server?: any;
     source: null | { lang: string; html: string };
     narrative?: null | { status: string; html: string };
     usedBy?: null | { q: string; summary: string; rows: Array<{ kind: string; label: string; title: string; href?: string; pkg: string; where: string[] }>; prevHref?: string; nextHref?: string };
@@ -141,6 +143,8 @@ export default function (ctx: Context, _session: Session | null, opts: {
             + (K.notes.length ? `<div class="fp-pad fp-xs fp-muted">${K.notes.map(esc).join("<br>")}</div>` : "")
             + (rows ? `<table class="fp-table fp-zebra"><thead><tr><th style="padding-left:28px">Code</th><th>Display</th>${K.showSystem ? "<th>System</th>" : ""}${K.showDefinition ? "<th>Definition</th>" : ""}</tr></thead><tbody>${rows}</tbody></table>` : `<div class="fp-empty">No codes.</div>`)
             + `<div class="fp-footer">${esc(K.summary)}</div>`;
+    } else if (opts.server) {
+        body = ctx.fns.fhirStudio.txTableDraw(opts.server);
     } else if (opts.usedBy) {
         const U = opts.usedBy;
         body = filter(U.q, "Filter by name or element…", U.summary)
