@@ -16,7 +16,9 @@
  * @param opts.tabs Tabs with hrefs and counts
  * @param opts.rows Grid rows (defs / reqs tabs)
  * @param opts.showRequirements Show the Requirements column
- * @param opts.form Form preview items, null unless the form tab is open
+ * @param opts.form Live form html (fhirStudio.qFormDraw), empty unless the form tab is open
+ * @param opts.edit Item editor model, null unless the edit tab is open
+ * @param opts.derive New-scenario picker model, null unless the derive tab is open
  * @param opts.usage Reuse edges (usage tab)
  * @param opts.usageDir in — who reuses this; out — what this reuses
  * @param opts.source Highlighted JSON, null unless the json tab is open
@@ -28,7 +30,9 @@ export default function (ctx: Context, _session: Session | null, opts: {
     tab: string; tabs: Array<{ id: string; label: string; href: string; count?: number }>;
     rows: Array<{ linkId: string; depth: number; text: string; type: string; answers: string[]; valueSet: string; valueSetHref?: string; required: string; repeats: string; card: string; cardTitle: string; source?: string; reuse?: { label: string; href: string }; usedIn: number; usedBy: Array<{ label: string; role: string; href: string }>; group: boolean; prefix: string; definitionUrl: string; open: boolean }>;
     showRequirements: boolean;
-    form: null | { items: any[] };
+    form: string;
+    edit: null | { project: string; url: string; hash: string; types: string[]; rows: Array<{ linkId: string; depth: number; text: string; type: string; required: string; repeats: string; answerValueSet: string; reuse: string; group: boolean }>; groups: string[] };
+    derive: null | { project: string; from: string; rows: Array<{ linkId: string; depth: number; text: string; type: string; top: boolean }>; targets: Array<{ url: string; title: string; role: string }> };
     usage: Array<{ fromTitle: string; fromRole: string; fromLinkId: string; fromType: string; fromHref: string; toTitle: string; toRole: string; toLinkId: string; toType: string; toHref: string; kind: string; issues: string[] }>;
     usageDir: string;
     source: null | { lang: string; html: string };
@@ -69,24 +73,29 @@ export default function (ctx: Context, _session: Session | null, opts: {
         }).join("");
         body = `<input type="radio" name="fp-sel" id="fp-sel-none" class="fp-sel" checked><table class="fp-tree"><tbody>${rows || `<tr><td colspan="5" class="fp-empty">No items.</td></tr>`}</tbody></table>`;
     } else if (opts.form) {
-        const ctl = (it: any) => {
-            if (it.type === "group" || it.type === "display") return "";
-            if (it.options.length) return `<select disabled><option>— choose —</option>${it.options.map((o: string) => `<option>${esc(o)}</option>`).join("")}</select>`;
-            const t = ({ date: "date", dateTime: "datetime-local", time: "time", integer: "number", decimal: "number", boolean: "checkbox", url: "url" } as Record<string, string>)[it.type] ?? "text";
-            if (it.type === "text") return `<textarea disabled rows="2"></textarea>`;
-            if (it.type === "quantity") return `<span class="fp-q-qty"><input type="number" disabled placeholder="value"><input type="text" disabled placeholder="unit"></span>`;
-            return `<input type="${t}" disabled>`;
-        };
-        const item = (it: any): string => {
-            const label = `<span>${esc(it.text)}${it.required ? ` <b class="fp-q-req" title="required">*</b>` : ""}${it.repeats && it.type !== "group" ? ` <span class="fp-pill">repeats</span>` : ""}</span>`;
-            if (it.type === "group") {
-                const one = `<fieldset class="fp-q-fs"><legend>${label}</legend>${it.items.map(item).join("")}</fieldset>`;
-                return it.repeats ? one + one.replace("<legend>", `<legend class="fp-q-again">`) : one;
-            }
-            if (it.type === "display") return `<p class="fp-q-display">${esc(it.text)}</p>`;
-            return `<label class="fp-q-field">${label}${ctl(it)}${it.note ? `<span class="fp-xs fp-muted">${esc(it.note)}</span>` : ""}</label>${it.items.map(item).join("")}`;
-        };
-        body = `<div class="fp-q-form" role="form" aria-label="Form preview"><div class="fp-xs fp-muted">Preview only — nothing is saved; enableWhen, expressions and SDC assembly are not evaluated.</div>${opts.form.items.map(item).join("")}</div>`;
+        body = opts.form;
+    } else if (opts.edit) {
+        const E = opts.edit;
+        const csrf = `hx-headers='js:{"x-csrf-token": document.querySelector("meta[name=csrf-token]")?.content || ""}'`;
+        const hid = (extra: Record<string, string>) => Object.entries({ action: "item", project: E.project, url: E.url, hash: E.hash, ...extra }).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join("");
+        const tri = (name: string, v: string) => `<select name="${name}" aria-label="${name}"><option value=""${v === "" ? " selected" : ""}>—</option><option value="true"${v === "true" ? " selected" : ""}>yes</option><option value="false"${v === "false" ? " selected" : ""}>no</option></select>`;
+        const typeSel = (v: string) => `<select name="type" aria-label="type">${E.types.map(t => `<option${t === v ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+        const form = (extra: Record<string, string>, inner: string, cls = "fp-q-erow") => `<form class="${cls}" hx-post="/fhirStudio/qAction" hx-target="find .fp-q-st" hx-swap="innerHTML" ${csrf}>${hid(extra)}${inner}<span class="fp-q-st"></span></form>`;
+        const rows = E.rows.map(r => `<div class="fp-q-eitem" style="--d:${r.depth}">` + form({ op: "update", linkId: r.linkId },
+            `<span class="fp-mono fp-q-eid">${esc(r.linkId)}</span><input name="text" value="${esc(r.text)}" aria-label="text">${typeSel(r.type)}<label class="fp-xs">req ${tri("required", r.required)}</label><label class="fp-xs">rep ${tri("repeats", r.repeats)}</label><input name="answerValueSet" value="${esc(r.answerValueSet)}" placeholder="answerValueSet url" aria-label="answer value set"><button type="submit" class="fp-q-btn">Save</button>`)
+            + `<span class="fp-q-eops">${["up", "down", "remove"].map(op => form({ op, linkId: r.linkId }, `<button type="submit" class="fp-q-btn fp-q-mini" title="${op}">${op === "up" ? "↑" : op === "down" ? "↓" : "✕"}</button>`, "fp-q-inline")).join("")}</span>`
+            + (r.reuse ? `<span class="fp-xs fp-muted">↳ ${esc(r.reuse)}</span>` : "") + `</div>`).join("");
+        const add = form({ op: "add" }, `<input name="linkId" placeholder="new linkId" required pattern="[A-Za-z0-9._-]{1,64}" aria-label="new linkId"><input name="text" placeholder="question text" aria-label="text">${typeSel("string")}<select name="parent" aria-label="parent"><option value="">top level</option>${E.groups.map(g => `<option value="${esc(g)}">in ${esc(g)}</option>`).join("")}</select><button type="submit" class="fp-q-btn">+ Add item</button>`, "fp-q-erow fp-q-add");
+        body = `<div class="fp-q-edit"><div class="fp-xs fp-muted">Each change saves the draft (hash-checked) and redraws open pages. Reload the tab after a save to see the new state.</div>${rows || `<div class="fp-empty">No items yet.</div>`}${add}</div>`;
+    } else if (opts.derive) {
+        const D = opts.derive;
+        const csrf = `hx-headers='js:{"x-csrf-token": document.querySelector("meta[name=csrf-token]")?.content || ""}'`;
+        const tri = (name: string) => `<select name="${name}"><option value="">—</option><option value="true">yes</option><option value="false">no</option></select>`;
+        const rows = D.rows.map(r => `<tr><td style="padding-left:${16 + r.depth * 18}px">${r.top ? `<label><input type="checkbox" name="pick" value="${esc(r.linkId)}"> <span class="fp-mono">${esc(r.linkId)}</span></label>` : `<span class="fp-mono fp-muted">${esc(r.linkId)}</span>`}</td><td>${esc(r.text)}</td><td class="fp-xs"><span class="fp-pill fp-mono">${esc(r.type)}</span></td><td>${r.top ? tri(`req:${r.linkId}`) : ""}</td><td>${r.top ? tri(`rep:${r.linkId}`) : ""}</td></tr>`).join("");
+        body = `<form class="fp-q-derive" hx-post="/fhirStudio/qAction" hx-target="find .fp-q-st" hx-swap="innerHTML" ${csrf}><input type="hidden" name="action" value="derive"><input type="hidden" name="project" value="${esc(D.project)}"><input type="hidden" name="from" value="${esc(D.from)}">`
+            + `<div class="fp-q-erow"><select name="into" aria-label="target"><option value="">new Scenario…</option>${D.targets.map(t => `<option value="${esc(t.url)}">add to ${esc(t.role)}: ${esc(t.title)}</option>`).join("")}</select><input name="id" placeholder="new id (e.g. vaccination-school)" pattern="[A-Za-z0-9.-]{1,64}" aria-label="new id"><input name="title" placeholder="title" aria-label="title"><button type="submit" class="fp-q-btn">Create from selected</button><span class="fp-q-st"></span></div>`
+            + `<div class="fp-xs fp-muted fp-pad">Pick definitions and set what this use case requires. Items are copied with item.definition = source#linkId; group children come along.</div>`
+            + `<table class="fp-table fp-zebra"><thead><tr><th>Item</th><th>Text</th><th>Type</th><th>Required</th><th>Repeats</th></tr></thead><tbody>${rows}</tbody></table></form>`;
     } else if (opts.tab === "usage") {
         const rows = opts.usage.map(e => `<tr><td>${a(`${e.fromTitle} #${e.fromLinkId}`, e.fromHref)} <span class="fp-pill">${esc(e.fromRole)}</span></td><td class="fp-xs fp-muted">${esc(e.kind === "subQuestionnaire" ? "includes" : "reuses")}</td><td>${a(`${e.toTitle}${e.toLinkId ? " #" + e.toLinkId : ""}`, e.toHref)} ${e.toRole ? `<span class="fp-pill">${esc(e.toRole)}</span>` : ""}</td><td>${e.issues.length ? e.issues.map(i => `<span class="fp-pill fp-q-issue">${esc(i)}</span>`).join("") : `<span class="fp-xs fp-muted">ok</span>`}</td></tr>`).join("");
         body = rows ? `<table class="fp-ub"><thead><tr><th>Item</th><th></th><th>Definition</th><th>Check</th></tr></thead><tbody>${rows}</tbody></table>`

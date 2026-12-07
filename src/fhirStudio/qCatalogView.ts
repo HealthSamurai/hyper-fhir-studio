@@ -36,7 +36,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
             { id: "tx", label: "Terminology", href: ctx.fns.rpc.url({ fn: "fhirStudio.txSearchView", params: { project: P } }), active: false },
         ],
         title: "Questionnaires", meta: `${drafts.length} project drafts · ${rows.length - drafts.length} from packages · ${usage.edges.length} reuse links`,
-        groups, example: drafts.length ? null : { action: "/fhirStudio/qExample", project: P },
+        groups, example: drafts.length ? null : { action: "/fhirStudio/qExample", project: P }, create: { action: "/fhirStudio/qAction", project: P },
     };
     return opts.onlyModel ? model : ctx.fns.fhirStudio.qCatalogDraw(model);
 }

@@ -390,5 +390,28 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .fp-tree tr:target{background:var(--fp-hover)}
 .fhir-studio .fp-card.fp-q-ns{color:var(--fp-text3)}
 .fhir-studio .fp-q-intro.fp-chain{border-bottom:0}
+.fhir-studio .fp-q-live{display:block}
+.fhir-studio .fp-q-off{opacity:.45}
+.fhir-studio .fp-q-checks{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+.fhir-studio .fp-q-checks label{display:inline-flex;align-items:center;gap:5px}
+.fhir-studio .fp-q-btn{font:inherit;font-size:12px;padding:3px 10px;border-radius:6px;border:1px solid var(--fp-border2);background:var(--fp-bg2);color:var(--fp-text);cursor:pointer;align-self:flex-start}
+.fhir-studio .fp-q-btn:hover{background:var(--fp-hover)}
+.fhir-studio .fp-q-mini{padding:1px 6px}
+.fhir-studio .fp-q-qr{margin:0 28px 24px;max-width:640px;font-size:13px}
+.fhir-studio .fp-q-qr pre{max-height:320px;overflow:auto;padding:10px;border:1px solid var(--fp-border);border-radius:6px;background:var(--fp-bg2);white-space:pre-wrap}
+.fhir-studio .fp-q-edit{display:flex;flex-direction:column;gap:6px;padding:12px 28px 24px}
+.fhir-studio .fp-q-eitem{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-left:calc(var(--d) * 22px)}
+.fhir-studio .fp-q-erow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.fhir-studio .fp-q-erow input,.fhir-studio .fp-q-erow select{font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--fp-border2);border-radius:6px;background:var(--fp-bg);color:var(--fp-text)}
+.fhir-studio .fp-q-erow input[name=text]{width:260px}
+.fhir-studio .fp-q-erow input[name=answerValueSet]{width:220px}
+.fhir-studio .fp-q-eid{min-width:110px}
+.fhir-studio .fp-q-inline{display:inline}
+.fhir-studio .fp-q-eops{display:inline-flex;gap:2px}
+.fhir-studio .fp-q-add{margin-top:10px;padding-top:10px;border-top:1px solid var(--fp-border)}
+.fhir-studio .fp-q-derive .fp-q-erow{padding:12px 28px 0}
+.fhir-studio .fp-q-st{font-size:12px}
+.fhir-studio .fp-q-create{padding:10px 28px;border-bottom:1px solid var(--fp-border)}
+.fhir-studio .fp-q-ok{color:var(--fp-success)}.fhir-studio .fp-q-err{color:var(--fp-danger)}
 </style>`;
 }

@@ -4,8 +4,8 @@
  * Questionnaire-first modeling: a Library holds the clinical definitions, Modules and Scenarios copy items and keep
  * `item.definition = <source url>[|version]#<source linkId>` for traceability (no live inheritance — copies do not
  * follow library changes). Also counts sdc-questionnaire-subQuestionnaire module inclusions. Each edge is checked:
- * missing target Questionnaire, missing target item, type changed, required/repeats set in a Library item, version
- * mismatch. These are review hints, not a formal narrowing check.
+ * missing target Questionnaire, missing target item, version mismatch, and fhirStudio.qNarrow (type change, required
+ * dropped, repeats widened, answers added, value set replaced). Review hints, not FHIR validation.
  * @param opts.project Project name
  * @param opts.url Only edges from or to this Questionnaire url
  * @returns { edges: [{ fromUrl, fromTitle, fromRole, fromLinkId, fromType, toUrl, toVersion, toLinkId, toTitle, toRole, toType, issues }], issues }
@@ -38,8 +38,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
                 if (!t) issues.push("target Questionnaire not found");
                 else if (kind === "definition" && !ti) issues.push(`no item ${linkId} in target`);
                 if (t && version && t.version && version !== t.version) issues.push(`version ${version} ≠ target ${t.version}`);
-                if (ti && it.type !== ti.type && !(kind === "subQuestionnaire")) issues.push(`type ${ti.type} → ${it.type}`);
-                if (ti && t.role === "Library" && (ti.required !== undefined || ti.repeats !== undefined)) issues.push("library item sets required/repeats");
+                if (ti && kind === "definition") issues.push(...ctx.fns.fhirStudio.qNarrow({ source: ti, copy: it, sourceRole: t.role }));
                 edges.push({ fromUrl: d.url, fromTitle: d.title, fromRole: d.role, fromLinkId: it.linkId, fromType: it.type, toUrl: url, toVersion: version, toLinkId: linkId,
                     toTitle: t?.title ?? url, toRole: t?.role ?? "", toType: ti?.type ?? "", kind, issues });
             }

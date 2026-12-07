@@ -27,14 +27,25 @@ await ctx.fns.fhirStudio.qGet({ project, url });                // drafts first,
 await ctx.fns.fhirStudio.qSave({ project, questionnaire, expectedHash }); // atomic write; stale hash throws; unknown fields kept
 await ctx.fns.fhirStudio.qUsage({ project, url? });             // reuse edges + issues (missing target/item, type change, version, library sets required)
 ctx.fns.fhirStudio.qRole({ questionnaire });
+await ctx.fns.fhirStudio.qCreate({ project, role: "Library", id, title });   // empty draft with the role's markers
+await ctx.fns.fhirStudio.qDerive({ project, from: libraryUrl, id, title, items: [{ linkId, required, repeats }] }); // or into: existingUrl
+ctx.fns.fhirStudio.qItemOps({ questionnaire, op: "add"|"update"|"remove"|"up"|"down", linkId, parent?, fields? }); // pure, then qSave
+ctx.fns.fhirStudio.qNarrow({ source, copy, sourceRole });          // narrowing hints, used by qUsage
+ctx.fns.fhirStudio.qEnable({ questionnaire, answers });           // disabled linkIds by enableWhen
+ctx.fns.fhirStudio.qResponse({ questionnaire, values, counts, disabled }); // QuestionnaireResponse from form values
+await ctx.fns.fhirStudio.qSaveResponse({ project, response });    // test data → <project dir>/responses/
 ```
 Installed IG packages are never written — drafts live only in the project's `questionnaires/` folder.
 
 ## Canvas
 - `fhirStudio.qCatalogView({ project })` — Libraries → Modules → Scenarios → Forms, reuse counts, "Load vaccination example".
-- `fhirStudio.qView({ project, url, tab? })` — Library: Definitions grid + Used by; Module: + Preview; Scenario: Requirements
-  (with ↳ links to the library item) + Form; JSON everywhere. Form preview expands answerValueSet on Termbox (first 25).
+- `fhirStudio.qView({ project, url, tab? })` — Library: Definitions tree + New scenario (pick items, set required/repeats) +
+  Used by; Scenario: Requirements tree (↳ to the library item) + live Form; drafts get Edit (add/update/remove/reorder items);
+  JSON everywhere. All actions post to `/fhirStudio/qAction` (CSRF). The catalogue has a "New" form for any role.
+- Live form: enableWhen applied on every change, repeating groups "+ Add", answerValueSet expanded on Termbox (50),
+  QuestionnaireResponse shown and saved as test data.
 
 ## Not done (say so, do not claim)
-No SDC assembly or live inheritance, no formal narrowing check, no enableWhen/expressions, no QuestionnaireResponse, no visual item
-editor (edit = whole JSON via qSave), no validation against SDC/ART-DECOR IGs.
+No SDC assembly or live inheritance; narrowing is review hints, not validation; no FHIRPath expressions
+(calculatedExpression, enableWhenExpression), no extraction; no validation against SDC/ART-DECOR IGs; the Edit tab does
+not edit answerOption lists or enableWhen (use JSON + qSave).

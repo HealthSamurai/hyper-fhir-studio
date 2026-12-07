@@ -5,12 +5,14 @@
  * source) and Used by. Module: the same grid plus Reused from, Preview, Used by. Scenario: Requirements (description,
  * required / optional / repeating tree with the library item each one reuses), Form preview. Form: Form and Structure.
  * Every role has JSON. Answer value sets are expanded on the terminology server (first 25 codes) for the form preview.
- * The preview saves nothing and does not evaluate enableWhen, expressions or SDC assembly.
+ * Form is live: enableWhen applied on every change, QuestionnaireResponse shown and savable as test data. Drafts get an
+ * Edit tab (item add/update/remove/reorder, hash-checked save); Library and Module a New scenario tab (pick items,
+ * set required/repeats, copy into a new or existing Scenario with item.definition links). No SDC assembly/expressions.
  * @view
  * @live fhirStudio
  * @param opts.project Project name
  * @param opts.url Questionnaire canonical (drafts first, then installed packages)
- * @param opts.tab defs, reqs, form, usage or json
+ * @param opts.tab defs, reqs, form, edit, derive, usage or json
  * @param opts.onlyModel Return the model instead of HTML
  */
 export default async function (ctx: Context, _session: Session | null, opts: { project: string; url: string; tab?: string; onlyModel?: boolean }): Promise<any> {
@@ -19,12 +21,13 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     if (!g) throw new Error(`fhir-studio: Questionnaire not found: ${opts.url}`);
     const q = g.questionnaire, role = g.role;
     const tabsFor: Record<string, string[][]> = {
-        Library: [["defs", "Definitions"], ["usage", "Used by"], ["json", "JSON"]],
-        Module: [["defs", "Definitions"], ["form", "Preview"], ["usage", "Used by"], ["json", "JSON"]],
+        Library: [["defs", "Definitions"], ["derive", "New scenario"], ["usage", "Used by"], ["json", "JSON"]],
+        Module: [["defs", "Definitions"], ["form", "Preview"], ["derive", "New scenario"], ["usage", "Used by"], ["json", "JSON"]],
         Scenario: [["reqs", "Requirements"], ["form", "Form"], ["usage", "Reuse"], ["json", "JSON"]],
         Form: [["form", "Form"], ["defs", "Structure"], ["usage", "Reuse"], ["json", "JSON"]],
     };
-    const tabIds = tabsFor[role]!;
+    const tabIds = [...tabsFor[role]!];
+    if (g.source === "draft") tabIds.splice(tabIds.length - 1, 0, ["edit", "Edit"]);
     const tab = tabIds.some(t => t[0] === opts.tab) ? opts.tab! : tabIds[0]![0]!;
     const self = (p: Record<string, unknown>) => ctx.fns.rpc.url({ fn: "fhirStudio.qView", params: { project: P, url: opts.url, ...p } });
     const tail = (u: string) => u.split("|")[0]!.split("#")[0]!.replace(/\/$/, "").split("/").pop() ?? u;
@@ -55,22 +58,19 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         walk(it.item, depth + 1);
     } };
     walk(q.item, 0);
-    let form: any = null;
-    if (tab === "form") {
-        const vsCache = new Map<string, string[]>();
-        const fitems = async (xs: any[]): Promise<any[]> => Promise.all((xs ?? []).map(async (it: any) => {
-            let opts2 = answers(it), note = "";
-            if (it.answerValueSet && !opts2.length) {
-                if (!vsCache.has(it.answerValueSet)) {
-                    try { const e = await ctx.fns.fhirStudio.txExpand({ project: P, url: it.answerValueSet, count: 25 }); vsCache.set(it.answerValueSet, e.contains.map(c => c.display || c.code).concat(e.total && e.total > 25 ? [`… ${e.total - 25} more`] : [])); }
-                    catch (err) { vsCache.set(it.answerValueSet, []); note = `value set not expanded: ${String((err as Error).message).slice(0, 120)}`; }
-                }
-                opts2 = vsCache.get(it.answerValueSet)!;
-            }
-            return { linkId: it.linkId, text: it.text ?? it.linkId, type: it.type, required: it.required === true, repeats: it.repeats === true, options: opts2, note, items: await fitems(it.item) };
-        }));
-        form = { items: await fitems(q.item) };
-    }
+    const form = tab === "form" ? ctx.fns.fhirStudio.qFormDraw(await ctx.fns.fhirStudio.qFormModel({ project: P, url: opts.url })) : "";
+    const flatItems: any[] = []; const fl = (xs: any[], d: number) => { for (const it of xs ?? []) { flatItems.push({ it, d }); fl(it.item, d + 1); } }; fl(q.item, 0);
+    const edit = tab === "edit" ? {
+        project: P, url: q.url, hash: g.hash ?? "",
+        types: ["string", "text", "boolean", "integer", "decimal", "date", "dateTime", "time", "choice", "open-choice", "quantity", "attachment", "url", "group", "display"],
+        rows: flatItems.map(({ it, d }) => ({ linkId: it.linkId, depth: d, text: it.text ?? "", type: it.type, required: it.required === true ? "true" : it.required === false ? "false" : "", repeats: it.repeats === true ? "true" : it.repeats === false ? "false" : "", answerValueSet: it.answerValueSet ?? "", reuse: typeof it.definition === "string" && it.definition.includes("#") ? tail(it.definition) + "#" + it.definition.split("#")[1] : "", group: it.type === "group" })),
+        groups: flatItems.filter(x => x.it.type === "group").map(x => x.it.linkId),
+    } : null;
+    const derive = tab === "derive" ? {
+        project: P, from: q.url,
+        rows: flatItems.map(({ it, d }) => ({ linkId: it.linkId, depth: d, text: it.text ?? "", type: it.type, top: d === 0 })),
+        targets: (await ctx.fns.fhirStudio.qDrafts({ project: P })).filter(x => x.role === "Scenario" || x.role === "Module").map(x => ({ url: x.url, title: x.title, role: x.role })),
+    } : null;
     let source: any = null;
     if (tab === "json") source = await ctx.fns.markdown.highlight({ code: JSON.stringify(q, null, 2), lang: "json" }).then((html: any) => ({ lang: "json", html: String(html) })).catch(() => ({ lang: "json", html: `<pre>${ctx.fns.w.escape({ text: JSON.stringify(q, null, 2) })}</pre>` }));
     const model = {
@@ -87,7 +87,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         tab, tabs: tabIds.map(([id, label]) => ({ id: id!, label: label!, href: self({ tab: id }), count: id === "usage" ? (role === "Library" || role === "Module" ? usedBy.length : reuses.length) : undefined })),
         rows: tab === "defs" || tab === "reqs" ? rows : [],
         showRequirements: role !== "Library" || rows.some(r => r.required !== "Not specified" || r.repeats !== "Not specified"),
-        form,
+        form, edit, derive,
         usage: tab === "usage" ? (role === "Library" || role === "Module" ? usedBy : reuses).map(e => ({
             ...e, fromHref: qHref(`${e.fromUrl}#${e.fromLinkId}`), toHref: qHref(`${e.toUrl}#${e.toLinkId}`),
         })) : [],
