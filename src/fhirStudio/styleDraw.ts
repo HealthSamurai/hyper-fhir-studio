@@ -446,7 +446,10 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .fp-rlist .fp-ri.fp-q-r-library,.fhir-studio .fp-rlist .fp-ri.fp-q-r-module,.fhir-studio .fp-rlist .fp-ri.fp-q-r-scenario{opacity:.9}
 .fhir-studio .fp-q-example{margin:0 0 12px}
 .fhir-studio .fp-q-ok{color:var(--fp-success)}.fhir-studio .fp-q-err{color:var(--fp-danger)}
-.fhir-studio.bv{--bv-card:var(--fp-bg);--bv-line:var(--fp-border)}
+.fhir-studio.bv{--bv-card:var(--fp-bg);--bv-line:var(--fp-border);height:100%;display:flex;flex-direction:column;overflow:hidden;transform:translateZ(0)}
+.fhir-studio.bv>*{flex:none}
+.fhir-studio.bv>.bv-main{flex:1;min-height:0;overflow:auto}
+[data-canvas-view]:has(.fhir-studio.bv),.rpc-view:has(.fhir-studio.bv){height:100%;box-sizing:border-box}
 .fhir-studio .bv-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 28px 8px}
 .fhir-studio .bv-hero{display:flex;align-items:center;gap:14px}
 .fhir-studio .bv-hero h1{margin:0;font-size:20px;line-height:26px;font-weight:600}
@@ -498,7 +501,7 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .bv-note{margin:0 0 10px}
 .fhir-studio .bv-list .bv-dotk{flex:none;width:8px;height:8px;border-radius:50%}
 .fhir-studio .bv-list li.on{background:var(--fp-hover)}
-.fhir-studio .bv-panel{position:fixed;top:0;right:0;bottom:0;z-index:50;width:min(440px,90%);padding:16px 20px 24px;overflow:auto;background:var(--fp-bg);border-left:1px solid var(--fp-border2);box-shadow:-12px 0 32px rgba(15,23,42,.12);animation:bv-in .16s ease-out}
+.fhir-studio .bv-panel{position:fixed;top:0;right:0;bottom:0;z-index:50;width:min(440px,85%);padding:16px 20px 24px;overflow:auto;background:var(--fp-bg);border-left:1px solid var(--fp-border2);box-shadow:-12px 0 32px rgba(15,23,42,.12);animation:bv-in .16s ease-out}
 .fhir-studio .bv-scrim{position:fixed;inset:0;z-index:49;background:rgba(15,23,42,.06);cursor:default}
 @keyframes bv-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
 .fhir-studio .bv-panel header{position:sticky;top:-16px;margin:-16px -20px 0;padding:16px 20px 10px;background:var(--fp-bg2)}
