@@ -63,13 +63,13 @@ export default function (ctx: Context, _session: Session | null, opts: {
         body = `<section class="bv-card bv-wide">${timelineSvg(opts.timeline, false)}</section>`;
     } else if (opts.tab === "resources") {
         body = `<ul class="fp-rlist bv-list">${opts.resources.map(r => `<li${r.on ? ' class="on"' : ""}><i class="bv-dotk" style="background:${COLOR[r.kind]}"></i><span class="fp-rn"><a ${go(r.href)}>${esc(r.label)}</a></span><span class="fp-rd"><span class="fp-rs">${esc(r.type)}${r.date ? " · " + esc(r.date) : ""}</span><span class="fp-rdesc">${esc(r.status)}</span></span><span class="fp-rt">${r.refs} refs</span></li>`).join("")}</ul>`;
-    } else if (opts.tab === "json") {
+    } else if (opts.tab === "json" || opts.tab === "yaml") {
         body = `<div class="fp-src">${opts.json}</div>`;
     }
     const F = opts.focused;
     const panel = F ? `<a class="bv-scrim" ${go(F.close)} aria-label="Close details"></a><aside class="bv-panel" role="dialog" aria-label="${esc(F.type + " details")}"><header><div><div class="fp-xs fp-muted">${esc(F.type)}${F.date ? " · " + esc(F.date) : ""}${F.status ? " · " + esc(F.status) : ""}</div><b>${esc(F.label)}</b></div><a class="bv-x" ${go(F.close)} title="Close">✕</a></header>`
         + `<h4>References out · ${F.out.length}</h4>${F.out.map((x: any) => `<a class="bv-link" ${go(x.href)}><span class="fp-mono">${esc(x.path)}</span> → ${esc(x.type)} · ${esc(x.label)}</a>`).join("") || `<div class="fp-xs fp-muted">none</div>`}`
         + `<h4>Referenced by · ${F.in.length}</h4>${F.in.map((x: any) => `<a class="bv-link" ${go(x.href)}>${esc(x.type)} · ${esc(x.label)} <span class="fp-mono">.${esc(x.path)}</span></a>`).join("") || `<div class="fp-xs fp-muted">none</div>`}`
-        + `<h4>JSON</h4><div class="fp-src bv-json">${F.json}</div></aside>` : "";
+        + `<h4 class="bv-fmt">${["json", "yaml"].map(f => `<a ${go(F.fmtHref[f])}${F.fmt === f ? ' class="on" aria-current="true"' : ""}>${f.toUpperCase()}</a>`).join("")}</h4><div class="fp-src bv-json">${F.json}</div></aside>` : "";
     return `<section class="fhir-studio bv">${ctx.fns.fhirStudio.styleDraw({})}${head}<div class="bv-top">${hero}</div>${tabs}<div class="bv-main"><div class="bv-body">${body}</div>${panel}</div></section>`;
 }

@@ -7,15 +7,18 @@
  * its JSON. Tabs: summary, graph, timeline, resources, json.
  * @view
  * @param opts.path Bundle JSON file (absolute or workspace-relative)
- * @param opts.tab summary, graph, timeline, resources or json @default "summary"
+ * @param opts.tab summary, graph, timeline, resources, json or yaml @default "summary"
+ * @param opts.fmt Format of the resource in the drawer: json or yaml @default "json"
  * @param opts.focus fullUrl of the selected resource
  * @param opts.onlyModel Return the model instead of HTML
  */
-export default async function (ctx: Context, _session: Session | null, opts: { path: string; tab?: string; focus?: string; onlyModel?: boolean }): Promise<any> {
-    const tabs = [["summary", "Summary"], ["graph", "Graph"], ["timeline", "Timeline"], ["resources", "Resources"], ["json", "JSON"]];
+export default async function (ctx: Context, _session: Session | null, opts: { path: string; tab?: string; focus?: string; fmt?: string; onlyModel?: boolean }): Promise<any> {
+    const tabs = [["summary", "Summary"], ["graph", "Graph"], ["timeline", "Timeline"], ["resources", "Resources"], ["json", "JSON"], ["yaml", "YAML"]];
     const tab = tabs.some(t => t[0] === opts.tab) ? opts.tab! : "summary";
     const m = await ctx.fns.fhirStudio.bundleModel({ path: opts.path, focus: opts.focus });
-    const href = (p: Record<string, unknown>) => ctx.fns.rpc.url({ fn: "fhirStudio.bundleView", params: Object.fromEntries(Object.entries({ path: opts.path, tab, focus: opts.focus, ...p }).filter(([, v]) => v)) });
+    const fmt = opts.fmt === "yaml" ? "yaml" : "json";
+    const href = (p: Record<string, unknown>) => ctx.fns.rpc.url({ fn: "fhirStudio.bundleView", params: Object.fromEntries(Object.entries({ path: opts.path, tab, focus: opts.focus, fmt: fmt === "yaml" ? "yaml" : undefined, ...p }).filter(([, v]) => v)) });
+    const src = async (code: string, lang: string) => String(await ctx.fns.markdown.highlight({ code, lang }).catch(() => ctx.fns.w.escape({ text: code })));
     const sel = (key: string) => href({ focus: key === opts.focus ? undefined : key });
     const name = String(opts.path).split("/").pop()!;
     const model = {
@@ -27,8 +30,8 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         trends: tab === "summary" ? m.trends.map((t: any) => ({ ...t, points: t.points.map((p: any) => ({ ...p, href: sel(p.key) })) })) : [],
         sections: tab === "summary" ? m.sections.map((s: any) => ({ ...s, rows: s.rows.map((r: any) => ({ ...r, href: sel(r.key), on: r.key === m.focus })) })) : [],
         resources: tab === "resources" ? m.resources.map((r: any) => ({ ...r, href: sel(r.key), on: r.key === m.focus })) : [],
-        json: tab === "json" ? String(await ctx.fns.markdown.highlight({ code: await Bun.file(m.file).text(), lang: "json" }).catch(() => "")) : "",
-        focused: m.focused ? { ...m.focused, json: String(await ctx.fns.markdown.highlight({ code: m.focused.json, lang: "json" }).catch(() => m.focused.json)), close: href({ focus: undefined }), out: m.focused.out.map((x: any) => ({ ...x, href: sel(x.key) })), in: m.focused.in.map((x: any) => ({ ...x, href: sel(x.key) })) } : null,
+        json: tab === "json" ? await src(await Bun.file(m.file).text(), "json") : tab === "yaml" ? await src(Bun.YAML.stringify(await Bun.file(m.file).json(), null, 2), "yaml") : "",
+        focused: m.focused ? { ...m.focused, fmt, fmtHref: { json: href({ fmt: undefined }), yaml: href({ fmt: "yaml" }) }, json: fmt === "json" ? await src(m.focused.json, "json") : await src(Bun.YAML.stringify(JSON.parse(m.focused.json), null, 2), "yaml"), close: href({ focus: undefined }), out: m.focused.out.map((x: any) => ({ ...x, href: sel(x.key) })), in: m.focused.in.map((x: any) => ({ ...x, href: sel(x.key) })) } : null,
     };
     return opts.onlyModel ? model : ctx.fns.fhirStudio.bundleDraw(model);
 }

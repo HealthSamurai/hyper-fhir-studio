@@ -510,6 +510,9 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .bv-link{display:block;padding:4px 6px;margin:0 -6px;border-radius:6px;font-size:13px;color:var(--fp-text)}
 .fhir-studio .bv-link:hover{background:var(--fp-hover);text-decoration:none}
 .fhir-studio .bv-x{color:var(--fp-text2);padding:2px 6px;border-radius:6px}
+.fhir-studio .bv-fmt{display:flex;gap:4px}
+.fhir-studio .bv-fmt a{padding:1px 8px;border-radius:6px;color:var(--fp-text3)}
+.fhir-studio .bv-fmt a.on{background:var(--fp-bg3);color:var(--fp-text)}
 .fhir-studio .bv-json{font-size:11px;max-height:420px;overflow:auto}
 </style>`;
 }
