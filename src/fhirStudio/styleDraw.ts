@@ -505,7 +505,8 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .bv-fmt{display:flex;gap:4px}
 .fhir-studio .bv-fmt a{padding:1px 8px;border-radius:6px;color:var(--fp-text3)}
 .fhir-studio .bv-fmt a.on{background:var(--fp-bg3);color:var(--fp-text)}
-.fhir-studio .bv-json{font-size:11px;max-height:420px;overflow:auto}
+.fhir-studio .bv-json{font-size:11px;overflow-x:auto}
+.fhir-studio .bv-json pre{margin:0;white-space:pre}
 .fhir-studio .qf{display:block;max-width:820px;margin:0 auto;padding:8px 28px 0}
 .fhir-studio .qf-sheet{display:flex;flex-direction:column;gap:14px;padding:12px 0 18px}
 .fhir-studio .qf-hint{margin:0;font-size:12px;color:var(--fp-text3)}
