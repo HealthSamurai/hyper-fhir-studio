@@ -62,6 +62,12 @@ One primary button per page.
 - Forms posting changes: htmx `hx-post` with the CSRF header, the answer redraws the block (or `HX-Retarget` the
   page); errors in `.fp-q-err` / `.fp-tx-err`, success in `.fp-q-ok`.
 
+## Visualisations
+
+Server-drawn SVG inside the page, no client libraries. Colour by kind everywhere (patient violet, encounter blue,
+problem rust, order/event teal, result amber, actor slate). Selection is a link (`focus` param): selected item outlined,
+its neighbours bright, the rest at 18% opacity, details in the right side panel (`.bv-panel`).
+
 ## Words
 
 English UI, short labels, sentence case. Counts as `12 profiles`, not `Profiles: 12`. Say what is not done

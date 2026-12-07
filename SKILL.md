@@ -66,3 +66,11 @@ Views: resourceView tab `server` (ValueSet/CodeSystem expanded on the server, se
 
 Library → Module → Scenario → Form, reuse via item.definition, role-aware views: see `skills/questionnaires/SKILL.md`.
 Entry: `fhirStudio.qCatalogView({ project })`.
+
+## Bundle viewer
+
+`fhirStudio.bundleView({ path, tab?, focus? })` — any FHIR Bundle JSON file on the canvas, zero client deps (server SVG +
+links): patient header, Summary (clinical cards, trend sparklines, compact timeline), Graph (columns by kind, references as
+curves; click a resource → its links light up, side panel with in/out references and JSON), Timeline (swim lanes,
+same-day events grouped), Resources, JSON. Example: `examples/bundles/maria-santos.json` (diabetes + depression, 35 resources).
+`fhirStudio.bundleModel({ path | bundle })` returns the computed model (edges, events, trends, sections).

@@ -1,0 +1,1394 @@
+{
+  "resourceType": "Bundle",
+  "id": "demo-maria-santos",
+  "type": "collection",
+  "timestamp": "2025-11-20T12:00:00Z",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:a6962350-c627-5259-b1c0-426351832c29",
+      "resource": {
+        "resourceType": "Organization",
+        "name": "Lisbon Family Health Clinic",
+        "id": "a6962350-c627-5259-b1c0-426351832c29"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:3fe893fa-ada3-5a30-b97a-11b9e22a6c55",
+      "resource": {
+        "resourceType": "Practitioner",
+        "name": [
+          {
+            "given": [
+              "Ana"
+            ],
+            "family": "Ferreira",
+            "prefix": [
+              "Dr."
+            ]
+          }
+        ],
+        "id": "3fe893fa-ada3-5a30-b97a-11b9e22a6c55"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:152bfb71-4fc3-5175-986f-980ea6307ef1",
+      "resource": {
+        "resourceType": "Practitioner",
+        "name": [
+          {
+            "given": [
+              "João"
+            ],
+            "family": "Matos",
+            "prefix": [
+              "Dr."
+            ]
+          }
+        ],
+        "id": "152bfb71-4fc3-5175-986f-980ea6307ef1"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f",
+      "resource": {
+        "resourceType": "Patient",
+        "identifier": [
+          {
+            "system": "urn:demo:mrn",
+            "value": "MRN-204871"
+          }
+        ],
+        "name": [
+          {
+            "given": [
+              "Maria"
+            ],
+            "family": "Santos"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1971-04-12",
+        "generalPractitioner": [
+          {
+            "reference": "urn:uuid:3fe893fa-ada3-5a30-b97a-11b9e22a6c55"
+          }
+        ],
+        "managingOrganization": {
+          "reference": "urn:uuid:a6962350-c627-5259-b1c0-426351832c29"
+        },
+        "id": "27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:d7ee5608-faac-550e-a3d7-f30eb7259837",
+      "resource": {
+        "resourceType": "Encounter",
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual diabetes review"
+          }
+        ],
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "participant": [
+          {
+            "individual": {
+              "reference": "urn:uuid:3fe893fa-ada3-5a30-b97a-11b9e22a6c55"
+            }
+          }
+        ],
+        "period": {
+          "start": "2024-11-05T09:00:00Z",
+          "end": "2024-11-05T09:40:00Z"
+        },
+        "serviceProvider": {
+          "reference": "urn:uuid:a6962350-c627-5259-b1c0-426351832c29"
+        },
+        "id": "d7ee5608-faac-550e-a3d7-f30eb7259837"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:34033aa1-99e3-57b9-aecf-b65417b13b35",
+      "resource": {
+        "resourceType": "Encounter",
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Low mood consultation"
+          }
+        ],
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "participant": [
+          {
+            "individual": {
+              "reference": "urn:uuid:3fe893fa-ada3-5a30-b97a-11b9e22a6c55"
+            }
+          }
+        ],
+        "period": {
+          "start": "2025-03-14T09:00:00Z",
+          "end": "2025-03-14T09:40:00Z"
+        },
+        "serviceProvider": {
+          "reference": "urn:uuid:a6962350-c627-5259-b1c0-426351832c29"
+        },
+        "id": "34033aa1-99e3-57b9-aecf-b65417b13b35"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:d6e0f26a-bf75-5bbd-9fc0-3e1e281b6642",
+      "resource": {
+        "resourceType": "Encounter",
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Psychiatry assessment"
+          }
+        ],
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "participant": [
+          {
+            "individual": {
+              "reference": "urn:uuid:152bfb71-4fc3-5175-986f-980ea6307ef1"
+            }
+          }
+        ],
+        "period": {
+          "start": "2025-04-02T09:00:00Z",
+          "end": "2025-04-02T09:40:00Z"
+        },
+        "serviceProvider": {
+          "reference": "urn:uuid:a6962350-c627-5259-b1c0-426351832c29"
+        },
+        "id": "d6e0f26a-bf75-5bbd-9fc0-3e1e281b6642"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:a6c8c41f-f88d-59a7-a394-843786892573",
+      "resource": {
+        "resourceType": "Encounter",
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Follow-up"
+          }
+        ],
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "participant": [
+          {
+            "individual": {
+              "reference": "urn:uuid:3fe893fa-ada3-5a30-b97a-11b9e22a6c55"
+            }
+          }
+        ],
+        "period": {
+          "start": "2025-07-10T09:00:00Z",
+          "end": "2025-07-10T09:40:00Z"
+        },
+        "serviceProvider": {
+          "reference": "urn:uuid:a6962350-c627-5259-b1c0-426351832c29"
+        },
+        "id": "a6c8c41f-f88d-59a7-a394-843786892573"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:df1bfd19-3185-5c13-bef1-9362d63b1e75",
+      "resource": {
+        "resourceType": "Encounter",
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Follow-up"
+          }
+        ],
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "participant": [
+          {
+            "individual": {
+              "reference": "urn:uuid:3fe893fa-ada3-5a30-b97a-11b9e22a6c55"
+            }
+          }
+        ],
+        "period": {
+          "start": "2025-11-20T09:00:00Z",
+          "end": "2025-11-20T09:40:00Z"
+        },
+        "serviceProvider": {
+          "reference": "urn:uuid:a6962350-c627-5259-b1c0-426351832c29"
+        },
+        "id": "df1bfd19-3185-5c13-bef1-9362d63b1e75"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:3f50b173-71b2-5ea5-ac0f-be3dabc06568",
+      "resource": {
+        "resourceType": "Condition",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "44054006",
+              "display": "Diabetes mellitus type 2"
+            }
+          ],
+          "text": "Diabetes mellitus type 2"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:d7ee5608-faac-550e-a3d7-f30eb7259837"
+        },
+        "onsetDateTime": "2019-06-01",
+        "recordedDate": "2019-06-01",
+        "id": "3f50b173-71b2-5ea5-ac0f-be3dabc06568"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:a2c1689d-e003-588b-96f4-447491fad7a5",
+      "resource": {
+        "resourceType": "Condition",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "38341003",
+              "display": "Hypertension"
+            }
+          ],
+          "text": "Hypertension"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:d7ee5608-faac-550e-a3d7-f30eb7259837"
+        },
+        "onsetDateTime": "2021-02-15",
+        "recordedDate": "2021-02-15",
+        "id": "a2c1689d-e003-588b-96f4-447491fad7a5"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:bb76f98f-16bc-52ea-aaf6-937f4bb12bed",
+      "resource": {
+        "resourceType": "Condition",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "370143000",
+              "display": "Major depressive disorder"
+            }
+          ],
+          "text": "Major depressive disorder"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:34033aa1-99e3-57b9-aecf-b65417b13b35"
+        },
+        "onsetDateTime": "2025-03-14",
+        "recordedDate": "2025-03-14",
+        "id": "bb76f98f-16bc-52ea-aaf6-937f4bb12bed"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:778715e0-9ae7-5cf6-859f-b1bc8e4fb647",
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "764146007",
+              "display": "Penicillin"
+            }
+          ],
+          "text": "Penicillin"
+        },
+        "patient": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "recordedDate": "2024-11-05",
+        "reaction": [
+          {
+            "manifestation": [
+              {
+                "text": "Urticaria"
+              }
+            ]
+          }
+        ],
+        "id": "778715e0-9ae7-5cf6-859f-b1bc8e4fb647"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:4f4ee0ea-6dec-5689-bcc5-fcf593849771",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "861004",
+              "display": "Metformin 1000 mg tablet"
+            }
+          ],
+          "text": "Metformin 1000 mg tablet"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:d7ee5608-faac-550e-a3d7-f30eb7259837"
+        },
+        "authoredOn": "2024-11-05",
+        "requester": {
+          "reference": "urn:uuid:3fe893fa-ada3-5a30-b97a-11b9e22a6c55"
+        },
+        "reasonReference": [
+          {
+            "reference": "urn:uuid:3f50b173-71b2-5ea5-ac0f-be3dabc06568"
+          }
+        ],
+        "dosageInstruction": [
+          {
+            "text": "1 tablet twice daily with meals"
+          }
+        ],
+        "id": "4f4ee0ea-6dec-5689-bcc5-fcf593849771"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:e1dc9c0a-53c2-5084-a094-6503aa551080",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "314076",
+              "display": "Lisinopril 10 mg tablet"
+            }
+          ],
+          "text": "Lisinopril 10 mg tablet"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:d7ee5608-faac-550e-a3d7-f30eb7259837"
+        },
+        "authoredOn": "2024-11-05",
+        "requester": {
+          "reference": "urn:uuid:3fe893fa-ada3-5a30-b97a-11b9e22a6c55"
+        },
+        "reasonReference": [
+          {
+            "reference": "urn:uuid:a2c1689d-e003-588b-96f4-447491fad7a5"
+          }
+        ],
+        "dosageInstruction": [
+          {
+            "text": "1 tablet once daily"
+          }
+        ],
+        "id": "e1dc9c0a-53c2-5084-a094-6503aa551080"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:e85136b7-db3b-5b9a-a4b1-678fd24abb98",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "312940",
+              "display": "Sertraline 50 mg tablet"
+            }
+          ],
+          "text": "Sertraline 50 mg tablet"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:d6e0f26a-bf75-5bbd-9fc0-3e1e281b6642"
+        },
+        "authoredOn": "2025-04-02",
+        "requester": {
+          "reference": "urn:uuid:152bfb71-4fc3-5175-986f-980ea6307ef1"
+        },
+        "reasonReference": [
+          {
+            "reference": "urn:uuid:bb76f98f-16bc-52ea-aaf6-937f4bb12bed"
+          }
+        ],
+        "dosageInstruction": [
+          {
+            "text": "1 tablet once daily in the morning"
+          }
+        ],
+        "id": "e85136b7-db3b-5b9a-a4b1-678fd24abb98"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:647f55c8-fa3a-57d5-89df-bdb5d38c453f",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "Hemoglobin A1c"
+            }
+          ],
+          "text": "Hemoglobin A1c"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:d7ee5608-faac-550e-a3d7-f30eb7259837"
+        },
+        "effectiveDateTime": "2024-11-05T09:15:00Z",
+        "valueQuantity": {
+          "value": 8.4,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        },
+        "id": "647f55c8-fa3a-57d5-89df-bdb5d38c453f"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:3e13170c-bc68-57f2-a9eb-7eb14ceaa2eb",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "85354-9",
+              "display": "Blood pressure panel"
+            }
+          ],
+          "text": "Blood pressure panel"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:d7ee5608-faac-550e-a3d7-f30eb7259837"
+        },
+        "effectiveDateTime": "2024-11-05T09:15:00Z",
+        "component": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8480-6",
+                  "display": "Systolic blood pressure"
+                }
+              ],
+              "text": "Systolic blood pressure"
+            },
+            "valueQuantity": {
+              "value": 148,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          },
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8462-4",
+                  "display": "Diastolic blood pressure"
+                }
+              ],
+              "text": "Diastolic blood pressure"
+            },
+            "valueQuantity": {
+              "value": 92,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          }
+        ],
+        "id": "3e13170c-bc68-57f2-a9eb-7eb14ceaa2eb"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:19348d67-0e30-56fc-8f2b-cf5f94be8c31",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "Body weight"
+            }
+          ],
+          "text": "Body weight"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:d7ee5608-faac-550e-a3d7-f30eb7259837"
+        },
+        "effectiveDateTime": "2024-11-05T09:15:00Z",
+        "valueQuantity": {
+          "value": 86.0,
+          "unit": "kg",
+          "system": "http://unitsofmeasure.org",
+          "code": "kg"
+        },
+        "id": "19348d67-0e30-56fc-8f2b-cf5f94be8c31"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:d454566c-de9d-58fb-bab8-824ec1fcef28",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "Hemoglobin A1c"
+            }
+          ],
+          "text": "Hemoglobin A1c"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:a6c8c41f-f88d-59a7-a394-843786892573"
+        },
+        "effectiveDateTime": "2025-07-10T09:15:00Z",
+        "valueQuantity": {
+          "value": 7.6,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        },
+        "id": "d454566c-de9d-58fb-bab8-824ec1fcef28"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:c382b5a0-addd-5bc4-80e0-33998d9480d4",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "85354-9",
+              "display": "Blood pressure panel"
+            }
+          ],
+          "text": "Blood pressure panel"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:a6c8c41f-f88d-59a7-a394-843786892573"
+        },
+        "effectiveDateTime": "2025-07-10T09:15:00Z",
+        "component": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8480-6",
+                  "display": "Systolic blood pressure"
+                }
+              ],
+              "text": "Systolic blood pressure"
+            },
+            "valueQuantity": {
+              "value": 138,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          },
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8462-4",
+                  "display": "Diastolic blood pressure"
+                }
+              ],
+              "text": "Diastolic blood pressure"
+            },
+            "valueQuantity": {
+              "value": 86,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          }
+        ],
+        "id": "c382b5a0-addd-5bc4-80e0-33998d9480d4"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:b6ed0a26-467e-5491-ae8f-9c82236564ae",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "Body weight"
+            }
+          ],
+          "text": "Body weight"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:a6c8c41f-f88d-59a7-a394-843786892573"
+        },
+        "effectiveDateTime": "2025-07-10T09:15:00Z",
+        "valueQuantity": {
+          "value": 83.5,
+          "unit": "kg",
+          "system": "http://unitsofmeasure.org",
+          "code": "kg"
+        },
+        "id": "b6ed0a26-467e-5491-ae8f-9c82236564ae"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:56564945-2d32-5edc-82c8-b8a36592851b",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "Hemoglobin A1c"
+            }
+          ],
+          "text": "Hemoglobin A1c"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:df1bfd19-3185-5c13-bef1-9362d63b1e75"
+        },
+        "effectiveDateTime": "2025-11-20T09:15:00Z",
+        "valueQuantity": {
+          "value": 7.1,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        },
+        "id": "56564945-2d32-5edc-82c8-b8a36592851b"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:a210b385-8eb5-5dfa-a359-7c1bbc4201a6",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "85354-9",
+              "display": "Blood pressure panel"
+            }
+          ],
+          "text": "Blood pressure panel"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:df1bfd19-3185-5c13-bef1-9362d63b1e75"
+        },
+        "effectiveDateTime": "2025-11-20T09:15:00Z",
+        "component": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8480-6",
+                  "display": "Systolic blood pressure"
+                }
+              ],
+              "text": "Systolic blood pressure"
+            },
+            "valueQuantity": {
+              "value": 132,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          },
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "8462-4",
+                  "display": "Diastolic blood pressure"
+                }
+              ],
+              "text": "Diastolic blood pressure"
+            },
+            "valueQuantity": {
+              "value": 82,
+              "unit": "mm[Hg]",
+              "system": "http://unitsofmeasure.org",
+              "code": "mm[Hg]"
+            }
+          }
+        ],
+        "id": "a210b385-8eb5-5dfa-a359-7c1bbc4201a6"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:e97fe9e8-28de-5168-845d-1115fff2372a",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "Body weight"
+            }
+          ],
+          "text": "Body weight"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:df1bfd19-3185-5c13-bef1-9362d63b1e75"
+        },
+        "effectiveDateTime": "2025-11-20T09:15:00Z",
+        "valueQuantity": {
+          "value": 81.2,
+          "unit": "kg",
+          "system": "http://unitsofmeasure.org",
+          "code": "kg"
+        },
+        "id": "e97fe9e8-28de-5168-845d-1115fff2372a"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:897bbc62-2d6a-5157-b584-7e5ac9344592",
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "24323-8",
+              "display": "Comprehensive metabolic panel"
+            }
+          ],
+          "text": "Comprehensive metabolic panel"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:df1bfd19-3185-5c13-bef1-9362d63b1e75"
+        },
+        "effectiveDateTime": "2025-11-20T09:15:00Z",
+        "result": [
+          {
+            "reference": "urn:uuid:56564945-2d32-5edc-82c8-b8a36592851b"
+          }
+        ],
+        "conclusion": "Glycaemic control improving.",
+        "id": "897bbc62-2d6a-5157-b584-7e5ac9344592"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:672fba5d-c6cd-5603-bd10-1cd0f60748f2",
+      "resource": {
+        "resourceType": "QuestionnaireResponse",
+        "status": "completed",
+        "questionnaire": "http://loinc.org/q/44249-1",
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:34033aa1-99e3-57b9-aecf-b65417b13b35"
+        },
+        "authored": "2025-03-14T09:05:00Z",
+        "author": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "item": [
+          {
+            "linkId": "44261-6",
+            "text": "PHQ-9 total score",
+            "answer": [
+              {
+                "valueInteger": 18
+              }
+            ]
+          }
+        ],
+        "id": "672fba5d-c6cd-5603-bd10-1cd0f60748f2"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:cb69dfa1-0a5c-5c86-b2bd-54a528f5b358",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "44261-6",
+              "display": "PHQ-9 total score"
+            }
+          ],
+          "text": "PHQ-9 total score"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:34033aa1-99e3-57b9-aecf-b65417b13b35"
+        },
+        "effectiveDateTime": "2025-03-14T09:15:00Z",
+        "valueQuantity": {
+          "value": 18,
+          "unit": "{score}",
+          "system": "http://unitsofmeasure.org",
+          "code": "{score}"
+        },
+        "derivedFrom": [
+          {
+            "reference": "urn:uuid:672fba5d-c6cd-5603-bd10-1cd0f60748f2"
+          }
+        ],
+        "id": "cb69dfa1-0a5c-5c86-b2bd-54a528f5b358"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:17fceb38-1022-52b4-997f-29bea9256b74",
+      "resource": {
+        "resourceType": "QuestionnaireResponse",
+        "status": "completed",
+        "questionnaire": "http://loinc.org/q/44249-1",
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:a6c8c41f-f88d-59a7-a394-843786892573"
+        },
+        "authored": "2025-07-10T09:05:00Z",
+        "author": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "item": [
+          {
+            "linkId": "44261-6",
+            "text": "PHQ-9 total score",
+            "answer": [
+              {
+                "valueInteger": 11
+              }
+            ]
+          }
+        ],
+        "id": "17fceb38-1022-52b4-997f-29bea9256b74"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:5f3d360b-eb8b-5521-9664-443eae0f53f7",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "44261-6",
+              "display": "PHQ-9 total score"
+            }
+          ],
+          "text": "PHQ-9 total score"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:a6c8c41f-f88d-59a7-a394-843786892573"
+        },
+        "effectiveDateTime": "2025-07-10T09:15:00Z",
+        "valueQuantity": {
+          "value": 11,
+          "unit": "{score}",
+          "system": "http://unitsofmeasure.org",
+          "code": "{score}"
+        },
+        "derivedFrom": [
+          {
+            "reference": "urn:uuid:17fceb38-1022-52b4-997f-29bea9256b74"
+          }
+        ],
+        "id": "5f3d360b-eb8b-5521-9664-443eae0f53f7"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:382f9059-d720-5600-89a5-494ac282452b",
+      "resource": {
+        "resourceType": "QuestionnaireResponse",
+        "status": "completed",
+        "questionnaire": "http://loinc.org/q/44249-1",
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:df1bfd19-3185-5c13-bef1-9362d63b1e75"
+        },
+        "authored": "2025-11-20T09:05:00Z",
+        "author": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "item": [
+          {
+            "linkId": "44261-6",
+            "text": "PHQ-9 total score",
+            "answer": [
+              {
+                "valueInteger": 7
+              }
+            ]
+          }
+        ],
+        "id": "382f9059-d720-5600-89a5-494ac282452b"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:6725b1b2-a730-54d8-81d9-e7005a6ee6b2",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "44261-6",
+              "display": "PHQ-9 total score"
+            }
+          ],
+          "text": "PHQ-9 total score"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:df1bfd19-3185-5c13-bef1-9362d63b1e75"
+        },
+        "effectiveDateTime": "2025-11-20T09:15:00Z",
+        "valueQuantity": {
+          "value": 7,
+          "unit": "{score}",
+          "system": "http://unitsofmeasure.org",
+          "code": "{score}"
+        },
+        "derivedFrom": [
+          {
+            "reference": "urn:uuid:382f9059-d720-5600-89a5-494ac282452b"
+          }
+        ],
+        "id": "6725b1b2-a730-54d8-81d9-e7005a6ee6b2"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:d5c8127a-d868-5225-a972-cd2bb992a5fb",
+      "resource": {
+        "resourceType": "Procedure",
+        "status": "completed",
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "252779009",
+              "display": "Retinal examination"
+            }
+          ],
+          "text": "Retinal examination"
+        },
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:a6c8c41f-f88d-59a7-a394-843786892573"
+        },
+        "performedDateTime": "2025-07-10T10:00:00Z",
+        "reasonReference": [
+          {
+            "reference": "urn:uuid:3f50b173-71b2-5ea5-ac0f-be3dabc06568"
+          }
+        ],
+        "performer": [
+          {
+            "actor": {
+              "reference": "urn:uuid:3fe893fa-ada3-5a30-b97a-11b9e22a6c55"
+            }
+          }
+        ],
+        "id": "d5c8127a-d868-5225-a972-cd2bb992a5fb"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:1e6546e8-9ffc-5d68-aabc-f7324ddd4d70",
+      "resource": {
+        "resourceType": "Immunization",
+        "status": "completed",
+        "vaccineCode": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/cvx",
+              "code": "141",
+              "display": "Influenza, seasonal"
+            }
+          ],
+          "text": "Influenza vaccine"
+        },
+        "patient": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "encounter": {
+          "reference": "urn:uuid:df1bfd19-3185-5c13-bef1-9362d63b1e75"
+        },
+        "occurrenceDateTime": "2025-11-20T09:30:00Z",
+        "id": "1e6546e8-9ffc-5d68-aabc-f7324ddd4d70"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:9b7b6be5-894d-5e1b-9d62-ac993b2ed538",
+      "resource": {
+        "resourceType": "CarePlan",
+        "status": "active",
+        "intent": "plan",
+        "title": "Diabetes and depression care plan",
+        "subject": {
+          "reference": "urn:uuid:27a1c0f6-bfa0-5143-a531-9f4773e2483f"
+        },
+        "period": {
+          "start": "2025-04-02",
+          "end": "2026-04-02"
+        },
+        "author": {
+          "reference": "urn:uuid:152bfb71-4fc3-5175-986f-980ea6307ef1"
+        },
+        "addresses": [
+          {
+            "reference": "urn:uuid:3f50b173-71b2-5ea5-ac0f-be3dabc06568"
+          },
+          {
+            "reference": "urn:uuid:bb76f98f-16bc-52ea-aaf6-937f4bb12bed"
+          }
+        ],
+        "activity": [
+          {
+            "detail": {
+              "status": "in-progress",
+              "description": "PHQ-9 every 3 months"
+            }
+          },
+          {
+            "detail": {
+              "status": "in-progress",
+              "description": "HbA1c every 6 months"
+            }
+          }
+        ],
+        "id": "9b7b6be5-894d-5e1b-9d62-ac993b2ed538"
+      }
+    }
+  ]
+}
