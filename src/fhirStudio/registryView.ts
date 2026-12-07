@@ -31,11 +31,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         nav: {
             title: `Install package · ${p.name}`,
             meta: "",
-            tabs: [
-                { id: "installed", label: "Installed", href: url("fhirStudio.installedView", { project: p.name }), active: false },
-                { id: "registry", label: "Install package", href: url("fhirStudio.registryView", { project: p.name }), active: true },
-                { id: "search", label: "Search canonicals", href: url("fhirStudio.searchView", { project: p.name }), active: false },
-            ],
+            tabs: ctx.fns.fhirStudio.navLinks({ project: p.name, active: "registry" }),
         },
         crumbs: [{ label: "FHIR Studio" }, { label: p.name, href: url("fhirStudio.installedView", { project: p.name }) }, { label: "Install package" }],
         filter: {

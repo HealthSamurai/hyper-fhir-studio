@@ -26,11 +26,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
             title: `FHIR Studio · ${p.name}`,
             meta: `${p.dir} · requested: ${p.packages.join(", ") || "none"}`,
             search: { project: p.name, placeholder: "Search canonicals in all packages…" },
-            tabs: [
-                { id: "installed", label: "Installed", href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: p.name } }), active: true },
-                { id: "registry", label: "Install package", href: ctx.fns.rpc.url({ fn: "fhirStudio.registryView", params: { project: p.name } }), active: false },
-                { id: "search", label: "Search canonicals", href: ctx.fns.rpc.url({ fn: "fhirStudio.searchView", params: { project: p.name } }), active: false },
-            ],
+            tabs: ctx.fns.fhirStudio.navLinks({ project: p.name, active: "installed" }),
         },
         crumbs: [{ label: "FHIR Studio" }, { label: p.name }],
         filter: { action: "/rpc/fhirStudio.installedView", project: p.name, q: opts.q ?? "",

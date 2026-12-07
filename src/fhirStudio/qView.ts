@@ -75,11 +75,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     if (tab === "json") source = await ctx.fns.markdown.highlight({ code: JSON.stringify(q, null, 2), lang: "json" }).then((html: any) => ({ lang: "json", html: String(html) })).catch(() => ({ lang: "json", html: `<pre>${ctx.fns.w.escape({ text: JSON.stringify(q, null, 2) })}</pre>` }));
     const model = {
         crumbs: [{ label: "FHIR Studio" }, { label: P, href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: P } }) }, { label: "Questionnaires", href: ctx.fns.rpc.url({ fn: "fhirStudio.qCatalogView", params: { project: P } }) }, { label: q.id ?? tail(q.url ?? "") }],
-        links: [
-            { id: "installed", label: "Installed", href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: P } }), active: false },
-            { id: "q", label: "Questionnaires", href: ctx.fns.rpc.url({ fn: "fhirStudio.qCatalogView", params: { project: P } }), active: false },
-            { id: "tx", label: "Terminology", href: ctx.fns.rpc.url({ fn: "fhirStudio.txSearchView", params: { project: P } }), active: false },
-        ],
+        links: ctx.fns.fhirStudio.navLinks({ project: P }),
         title: q.title ?? q.name ?? q.id, role,
         meta: `${role} · ${q.url ?? ""}${q.version ? "|" + q.version : ""} · ${g.source === "draft" ? "project draft" : `package ${g.package}`}`,
         description: q.description ?? "",

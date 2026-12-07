@@ -24,7 +24,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     const label = systems.find(s => s.url === sel)?.label ?? sel;
     const model = {
         crumbs: [{ label: "FHIR Studio" }, ...(P ? [{ label: P, href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: P } }) }] : []), { label: "Terminology", href: sel ? view({}) : undefined }, ...(sel ? [{ label }] : [])],
-        links: P ? [{ id: "installed", label: "Installed", href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: P } }), active: false }, { id: "tx", label: "Terminology", href: view({}), active: true }] : [],
+        links: ctx.fns.fhirStudio.navLinks({ project: P, active: "tx" }),
         title: sel ? label : "Terminology server",
         meta: sel ? sel : "Search codes on Termbox: pick a code system",
         systems: systems.map(s => ({ ...s, href: view({ system: s.url }), active: s.url === sel })),

@@ -33,10 +33,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         nav: {
             title: `Search canonicals · ${p.name}`,
             meta: `${pkgs.length} packages · ${pkgs.reduce((s, x) => s + x.canonicals, 0)} canonicals`,
-            tabs: [
-                { id: "installed", label: "Installed", href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: p.name } }), active: false },
-                { id: "search", label: "Search canonicals", href: ctx.fns.rpc.url({ fn: "fhirStudio.searchView", params: { project: p.name } }), active: true },
-            ],
+            tabs: ctx.fns.fhirStudio.navLinks({ project: p.name, active: "search" }),
         },
         crumbs: [{ label: "FHIR Studio" }, { label: p.name, href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: p.name } }) }, { label: "Search canonicals" }],
         group,

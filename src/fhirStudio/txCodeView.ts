@@ -15,10 +15,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { s
     const tail = (u: string) => u.split("|")[0]!.replace(/\/$/, "").split("/").pop() ?? u;
     const card = (code: string) => ctx.fns.rpc.url({ fn: "fhirStudio.txCodeView", params: Object.fromEntries(Object.entries({ system: opts.system, code, project: opts.project }).filter(([, v]) => v)) });
     const P = opts.project;
-    const links = P ? [
-        { id: "installed", label: "Installed", href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: P } }), active: false },
-        { id: "tx", label: "Terminology", href: ctx.fns.rpc.url({ fn: "fhirStudio.txSearchView", params: { project: P, system: opts.system } }), active: false },
-    ] : [{ id: "tx", label: "Terminology", href: ctx.fns.rpc.url({ fn: "fhirStudio.txSearchView", params: { system: opts.system } }), active: false }];
+    const links = ctx.fns.fhirStudio.navLinks({ project: P });
     const crumbs = [{ label: "FHIR Studio" }, ...(P ? [{ label: P, href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: P } }) }] : []),
         { label: tail(opts.system), href: ctx.fns.rpc.url({ fn: "fhirStudio.txSearchView", params: Object.fromEntries(Object.entries({ project: P, system: opts.system }).filter(([, v]) => v)) }) }, { label: opts.code }];
     let l: any = null, error = "", check: null | { ok: boolean; text: string; href?: string } = null;

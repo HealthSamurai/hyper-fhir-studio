@@ -267,10 +267,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         title: r.title ?? r.name ?? r.id,
         meta: `${rt}${rt === "StructureDefinition" ? ` · ${r.type === "Extension" ? "extension" : r.kind} · ${r.derivation ?? ""}` : ""} · ${r.url ?? ""}${r.version ? "|" + r.version : ""}`,
         search: { project: opts.project, placeholder: "Search canonicals…" },
-        links: [
-            { id: "installed", label: "Installed", href: ctx.fns.rpc.url({ fn: "fhirStudio.installedView", params: { project: opts.project } }), active: false },
-            { id: "search", label: "Search canonicals", href: ctx.fns.rpc.url({ fn: "fhirStudio.searchView", params: { project: opts.project } }), active: false },
-        ],
+        links: ctx.fns.fhirStudio.navLinks({ project: opts.project }),
         tab,
         tabs: tabIds.map(([id, label]) => ({ id: id!, label: label!, href: self({ tab: id }) })),
         chain, fields, elements, compose, codes, server, source, narrative, usedBy,

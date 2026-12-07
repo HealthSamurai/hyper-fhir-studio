@@ -419,7 +419,14 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .fp-q-more[open] summary{flex-basis:100%}
 .fhir-studio .fp-q-more input[name=options],.fhir-studio .fp-q-more input[name=rules]{width:300px;font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--fp-border2);border-radius:6px;background:var(--fp-bg);color:var(--fp-text)}
 .fhir-studio .fp-q-help code{font-family:var(--fp-mono);font-size:11px;padding:0 3px;border-radius:3px;background:var(--fp-bg2)}
-.fhir-studio .fp-q-create{padding:10px 28px;border-bottom:1px solid var(--fp-border)}
+.fhir-studio .fp-q-bar{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 0 10px}
+.fhir-studio .fp-q-bar .fp-q-flow{padding:0;border:0}
+.fhir-studio .fp-q-new{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.fhir-studio .fp-q-new>summary{list-style:none;display:inline-flex;align-items:center;height:32px}
+.fhir-studio .fp-q-new>summary::-webkit-details-marker{display:none}
+.fhir-studio .fp-q-new[open]{flex-basis:100%}
+.fhir-studio .fp-rlist .fp-ri.fp-q-r-library,.fhir-studio .fp-rlist .fp-ri.fp-q-r-module,.fhir-studio .fp-rlist .fp-ri.fp-q-r-scenario{opacity:.9}
+.fhir-studio .fp-q-example{margin:0 0 12px}
 .fhir-studio .fp-q-ok{color:var(--fp-success)}.fhir-studio .fp-q-err{color:var(--fp-danger)}
 </style>`;
 }
