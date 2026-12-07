@@ -39,6 +39,8 @@ Use a list, not a table, for any collection of things a person opens (packages, 
 - Group headers say what the group is and how many (`Libraries 1`); open by default when the list is short or filtered.
 - Empty state: `.fp-empty`, one sentence that says what to do next.
 
+| editable rows (item editor, pickers) | list rows with inline controls; fixed id column, nested level indents only the id | `ul.fp-rlist.fp-q-list > li.fp-q-eitem` / `li.fp-q-pick` |
+
 ## Tables — only for real columns
 
 A table (`table.fp-table`, zebra optional) only when the person compares values across columns: code / display /
