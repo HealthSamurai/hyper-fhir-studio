@@ -169,11 +169,6 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .fp-tree label.fp-hit{position:absolute;inset:0;z-index:0;cursor:pointer}
 .fhir-studio .fp-tree td a,.fhir-studio .fp-tree .fp-flag{position:relative;z-index:1}
 .fhir-studio .fp-tree tbody tr:has(.fp-sel:checked){background:var(--fp-hover)}
-[data-canvas-view]:has(.fhir-studio .fp-tree),.rpc-live:has(>.fhir-studio .fp-tree),.rpc-live:has(>.fhir-studio.bv){height:100%}
-.rpc-view:has(.fhir-studio .fp-tree){height:100%;box-sizing:border-box}
-.fhir-studio:has(>.fp-body>.fp-tree){height:100%;display:flex;flex-direction:column;overflow:hidden;transform:translateZ(0)}
-.fhir-studio:has(>.fp-body>.fp-tree)>*{flex:none}
-.fhir-studio>.fp-body:has(>.fp-tree){flex:1;min-height:0;overflow:auto}
 .fhir-studio .fp-tree td.fp-ds{display:none;position:fixed;top:0;right:0;bottom:0;z-index:50;width:min(640px,85%);overflow:auto;cursor:auto;font-size:14px;line-height:20px;padding:0 20px 20px;background:var(--fp-bg);border-left:1px solid var(--fp-border2,#d4d4d8);box-shadow:-8px 0 24px rgba(0,0,0,.12);white-space:normal}
 .fhir-studio .fp-tree tbody tr:has(.fp-sel:checked) td.fp-ds{display:block}
 .fhir-studio .fp-tree td.fp-ds .fp-dr-h{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 10px;margin-bottom:6px;background:var(--fp-bg);border-bottom:1px solid var(--fp-border);font-size:15px}
@@ -446,10 +441,7 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .fp-rlist .fp-ri.fp-q-r-library,.fhir-studio .fp-rlist .fp-ri.fp-q-r-module,.fhir-studio .fp-rlist .fp-ri.fp-q-r-scenario{opacity:.9}
 .fhir-studio .fp-q-example{margin:0 0 12px}
 .fhir-studio .fp-q-ok{color:var(--fp-success)}.fhir-studio .fp-q-err{color:var(--fp-danger)}
-.fhir-studio.bv{--bv-card:var(--fp-bg);--bv-line:var(--fp-border);height:100%;display:flex;flex-direction:column;overflow:hidden;transform:translateZ(0)}
-.fhir-studio.bv>*{flex:none}
-.fhir-studio.bv>.bv-main{flex:1;min-height:0;overflow:auto}
-[data-canvas-view]:has(.fhir-studio.bv),.rpc-view:has(.fhir-studio.bv){height:100%;box-sizing:border-box}
+.fhir-studio.bv{--bv-card:var(--fp-bg);--bv-line:var(--fp-border)}
 .fhir-studio .bv-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 28px 8px}
 .fhir-studio .bv-hero{display:flex;align-items:center;gap:14px}
 .fhir-studio .bv-hero h1{margin:0;font-size:20px;line-height:26px;font-weight:600}
@@ -575,5 +567,13 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .qf-btn.primary{background:var(--fp-text);border-color:var(--fp-text);color:var(--fp-bg)}
 .fhir-studio .qf-qr{margin:6px 0 24px;font-size:13px;color:var(--fp-text2)}
 .fhir-studio .qf-qr pre{max-height:320px;overflow:auto;padding:10px;border:1px solid var(--fp-border);border-radius:6px;background:var(--fp-bg2);white-space:pre-wrap}
+/* Page frame (DESIGN.md): every fhir-studio page fills the canvas tab; the header stays, the content scrolls inside,
+   and the page is the containing block for fixed drawers, so a drawer spans the tab top to bottom, never the window. */
+:is([data-canvas-view],.rpc-view,.rpc-live):has(>.fhir-studio,>.rpc-view>.fhir-studio,>.rpc-live>.fhir-studio,>.rpc-view>.rpc-live>.fhir-studio){height:100%;box-sizing:border-box}
+.rpc-view:has(>.fhir-studio,>.rpc-live>.fhir-studio){padding:0}
+.fhir-studio{height:100%;display:flex;flex-direction:column;overflow:hidden;transform:translateZ(0)}
+.fhir-studio>*{flex:none}
+.fhir-studio>.fp-body,.fhir-studio>.fp-wrap,.fhir-studio>.bv-main,.fhir-studio>.fp-scroll,.fhir-studio>.fp-sections,.fhir-studio>form.qf{flex:1 1 auto;min-height:0;overflow:auto}
+.fhir-studio>.fp-wrap{max-width:none;margin:0;padding:0 max(32px,calc((100% - 1100px)/2 + 32px))}
 </style>`;
 }

@@ -16,6 +16,11 @@ Check new UI against this file before writing it; add a pattern here before inve
 </section>
 ```
 
+- **One frame for every page** (CSS in `styleDraw`, "Page frame"): the section fills the canvas tab (`height:100%`, the
+  canvas/rpc wrappers stretched, their padding removed), the header stays, the body (`.fp-body` / `.fp-wrap` /
+  `.bv-main` / `form.qf`) scrolls inside, and the section has `transform` so `position:fixed` drawers are relative to
+  the tab — a drawer always opens from the tab's top to its bottom and never covers the chat. Never add per-page height
+  or scroll rules.
 - **Breadcrumbs**: `FHIR Studio / <project> / <section> / <item>`; the last crumb has no link.
 - **Section links** (right of the bar) come only from `fhirStudio.navLinks({ project, active })`:
   Packages · Canonicals · Questionnaires · Terminology · + Install — same set, same order on every page.
