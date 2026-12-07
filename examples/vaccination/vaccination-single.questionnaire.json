@@ -1,0 +1,81 @@
+{
+  "resourceType": "Questionnaire",
+  "status": "draft",
+  "experimental": true,
+  "version": "0.1.0",
+  "subjectType": [
+    "Patient"
+  ],
+  "extension": [
+    {
+      "url": "https://fhir4clinician.dev/StructureDefinition/questionnaire-scenario",
+      "valueCode": "scenario"
+    }
+  ],
+  "id": "vaccination-single",
+  "url": "https://fhir4clinician.dev/Questionnaire/vaccination-single",
+  "name": "VaccinationSingle",
+  "title": "Vaccination — one administration",
+  "description": "Educational use case: review one vaccine administration for one person. Not an exact reproduction of Kai’s 2013 or 2025 scenarios.",
+  "item": [
+    {
+      "linkId": "person",
+      "text": "Person receiving the vaccine (display name)",
+      "type": "string",
+      "extension": [
+        {
+          "url": "http://art-decor.org/fhir/questionnaire/StructureDefinition/ArtDecorDefinitionSource",
+          "valueUrl": "https://art-decor.org/ad/#/demo7-/datasets/dataset/2.16.840.1.113883.3.1937.99.60.7.1.1/2013-10-10T00:00:00/concept/2.16.840.1.113883.3.1937.99.60.7.2.1/2013-10-10T00:00:00"
+        }
+      ],
+      "definition": "https://fhir4clinician.dev/Questionnaire/vaccination-library#person",
+      "required": true
+    },
+    {
+      "linkId": "administration",
+      "text": "Vaccine administration",
+      "type": "group",
+      "item": [
+        {
+          "linkId": "vaccine",
+          "text": "Vaccine name",
+          "type": "string",
+          "extension": [
+            {
+              "url": "http://art-decor.org/fhir/questionnaire/StructureDefinition/ArtDecorDefinitionSource",
+              "valueUrl": "https://art-decor.org/ad/#/demo7-/datasets/dataset/2.16.840.1.113883.3.1937.99.60.7.1.1/2013-10-10T00:00:00/concept/2.16.840.1.113883.3.1937.99.60.7.2.81/2013-10-10T00:00:00"
+            }
+          ],
+          "definition": "https://fhir4clinician.dev/Questionnaire/vaccination-administration#vaccine",
+          "required": true
+        },
+        {
+          "linkId": "date",
+          "text": "Date of vaccination",
+          "type": "date",
+          "extension": [
+            {
+              "url": "http://art-decor.org/fhir/questionnaire/StructureDefinition/ArtDecorDefinitionSource",
+              "valueUrl": "https://art-decor.org/ad/#/demo7-/datasets/dataset/2.16.840.1.113883.3.1937.99.60.7.1.1/2013-10-10T00:00:00/concept/2.16.840.1.113883.3.1937.99.60.7.2.70/2013-10-10T00:00:00"
+            }
+          ],
+          "definition": "https://fhir4clinician.dev/Questionnaire/vaccination-administration#date",
+          "required": true
+        },
+        {
+          "linkId": "dose",
+          "text": "Dose quantity (value and unit, e.g. 0.5 mL)",
+          "type": "quantity",
+          "extension": [
+            {
+              "url": "http://art-decor.org/fhir/questionnaire/StructureDefinition/ArtDecorDefinitionSource",
+              "valueUrl": "https://art-decor.org/ad/#/demo7-/datasets/dataset/2.16.840.1.113883.3.1937.99.60.7.1.1/2013-10-10T00:00:00/concept/2.16.840.1.113883.3.1937.99.60.7.2.125/2013-10-10T00:00:00"
+            }
+          ],
+          "definition": "https://fhir4clinician.dev/Questionnaire/vaccination-administration#dose",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

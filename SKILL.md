@@ -61,3 +61,8 @@ await ctx.fns.fhirStudio.txSubsumes({ system, codeA, codeB });
 ```
 Views: resourceView tab `server` (ValueSet/CodeSystem expanded on the server, search + paging), `fhirStudio.txSearchView({ project?, system?, q? })`
 (search any code system), `fhirStudio.txCodeView({ system, code, project?, valueSet? })` ($lookup card, $validate-code verdict, coded properties link on).
+
+## Questionnaire-first modeling
+
+Library → Module → Scenario → Form, reuse via item.definition, role-aware views: see `skills/questionnaires/SKILL.md`.
+Entry: `fhirStudio.qCatalogView({ project })`.
