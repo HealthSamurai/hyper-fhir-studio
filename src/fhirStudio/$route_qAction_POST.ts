@@ -5,7 +5,7 @@
  * pick=<linkId> with req:<linkId>/rep:<linkId> → qDerive), item (url, hash, op, linkId, parent, text, type, required,
  * repeats, answerValueSet, options (qOptionsParse), rules (qRulesParse), behavior → qItemOps + qSave; answers the redrawn
  * Edit tab with HX-Retarget to the page), form (url, values by path, count:<path>, add=<path>, save=1 →
- * qFormModel/qFormDraw, qSaveResponse). Answers HTML: the form block, or a short status with a link that moves the
+ * qFormModel/qFormDraw; check=1 validates, save=1 validates and saves only when valid via qSaveResponse). Answers HTML: the form block, or a short status with a link that moves the
  * canvas tab; saves refresh the live fhirStudio topic so open pages redraw.
  * @param opts.req Incoming form request
  * @param opts.params Route parameters
@@ -51,12 +51,13 @@ export default async function (ctx: Context, _session: Session | null, opts: { r
         if (action === "form") {
             const values: Record<string, string | string[]> = {}, counts: Record<string, number> = {};
             for (const k of new Set([...data.keys()])) {
-                if (["action", "project", "url", "add", "save"].includes(k)) continue;
+                if (["action", "project", "url", "add", "save", "check"].includes(k)) continue;
                 if (k.startsWith("count:")) { counts[k.slice(6)] = Number(data.get(k)) || 1; continue; }
                 const all = data.getAll(k).map(String); values[k] = all.length > 1 ? all : all[0]!;
             }
             const add = s("add"); if (add) counts[add] = (counts[add] ?? 1) + 1;
-            const model = await ctx.fns.fhirStudio.qFormModel({ project, url: s("url"), values, counts });
+            const model = await ctx.fns.fhirStudio.qFormModel({ project, url: s("url"), values, counts, check: !!(s("save") || s("check")) });
+            if (s("save") && model.errorCount) return html(ctx.fns.fhirStudio.qFormDraw(model));
             if (s("save")) { const r = await ctx.fns.fhirStudio.qSaveResponse({ project, response: JSON.parse(model.responseJson) }); model.saved = r.id; }
             return html(ctx.fns.fhirStudio.qFormDraw(model));
         }

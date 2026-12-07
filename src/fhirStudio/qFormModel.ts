@@ -4,14 +4,16 @@
  *
  * Values and repeating-group counts come from the form post (paths as in fhirStudio.qResponse). Choice answers come
  * from answerOption or, for answerValueSet, from a terminology-server expansion (first 50 codes). Disabled items
- * (fhirStudio.qEnable) are kept in the model but marked, so the form shows them greyed out.
+ * (fhirStudio.qEnable) are kept in the model but marked, so the form shows them greyed out. Each node carries its SDC
+ * itemControl and limits; the blocks group scale runs into matrices; the score is live (fhirStudio.qScore).
  * @param opts.project Project name
  * @param opts.url Questionnaire canonical
  * @param opts.values Form values by path
  * @param opts.counts Repeating-group instance counts by path
- * @returns { project, url, items, counts, responseJson, answered, disabled, saved? }
+ * @param opts.check Run validation (required, maxLength, regex, min/max) and put messages on the nodes
+ * @returns { project, url, items, blocks (qLayout, groups laid out inside), counts, score (qScore), errors, questions, responseJson, answered, disabled, saved? }
  */
-export default async function (ctx: Context, _session: Session | null, opts: { project: string; url: string; values?: Record<string, string | string[]>; counts?: Record<string, number> }): Promise<any> {
+export default async function (ctx: Context, _session: Session | null, opts: { project: string; url: string; values?: Record<string, string | string[]>; counts?: Record<string, number>; check?: boolean }): Promise<any> {
     const g = await ctx.fns.fhirStudio.qGet({ project: opts.project, url: opts.url });
     if (!g) throw new Error(`fhir-studio: Questionnaire not found: ${opts.url}`);
     const q = g.questionnaire, V = opts.values ?? {}, counts: Record<string, number> = { ...(opts.counts ?? {}) };
@@ -19,6 +21,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     const disabled = ctx.fns.fhirStudio.qEnable({ questionnaire: q, answers: first.answers });
     const { response, answers } = ctx.fns.fhirStudio.qResponse({ questionnaire: q, values: V, counts, disabled });
     const off = new Set(disabled);
+    const errors = opts.check ? ctx.fns.fhirStudio.qValidate({ questionnaire: q, answers, disabled }) : {} as Record<string, string>;
     const vsCache = new Map<string, Array<{ value: string; label: string }>>();
     const options = async (it: any): Promise<{ list: Array<{ value: string; label: string }>; note: string }> => {
         const fromOpt = (it.answerOption ?? []).map((o: any) => {
@@ -39,7 +42,11 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         const out: any[] = [];
         for (const it of xs ?? []) {
             const path = `${base}/${it.linkId}`;
-            const node: any = { linkId: it.linkId, path, text: it.text ?? it.linkId, prefix: it.prefix ?? "", type: it.type, required: it.required === true, repeats: it.repeats === true, disabled: off.has(it.linkId), conditional: (it.enableWhen ?? []).length > 0 };
+            const ext = (tail: string) => (it.extension ?? []).find((e: any) => String(e.url).endsWith(tail));
+            const control = ext("questionnaire-itemControl")?.valueCodeableConcept?.coding?.[0]?.code as string | undefined;
+            const lim = (tail: string) => { const e = ext(tail); return e ? Object.entries(e).find(([k]) => k.startsWith("value"))?.[1] : undefined; };
+            const node: any = { linkId: it.linkId, path, text: it.text ?? it.linkId, prefix: it.prefix ?? "", type: it.type, required: it.required === true, repeats: it.repeats === true, disabled: off.has(it.linkId), conditional: (it.enableWhen ?? []).length > 0,
+                control, readOnly: it.readOnly === true, maxLength: it.maxLength, pattern: ext("/regex")?.valueString, min: lim("minValue"), max: lim("maxValue"), step: lim("sliderStepValue"), error: errors[it.linkId] ?? "" };
             if (it.type === "group") {
                 const n = it.repeats ? Math.max(1, Number(counts[path] ?? 1)) : 1;
                 if (it.repeats) counts[path] = n;
@@ -56,5 +63,9 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         return out;
     };
     const items = await build(q.item, "");
-    return { project: opts.project, url: opts.url, items, counts, responseJson: JSON.stringify(response, null, 2), answered: Object.keys(answers).length, disabled: disabled.length };
+    const score = ctx.fns.fhirStudio.qScore({ questionnaire: q, answers });
+    const lay = (nodes: any[]): any[] => ctx.fns.fhirStudio.qLayout({ nodes }).map((b: any) => b.kind === "single" && b.item.type === "group" ? { ...b, item: { ...b.item, instances: b.item.instances.map((kids: any[]) => lay(kids)) } } : b);
+    const total = (xs: any[]): number => xs.reduce((n, x) => n + (x.type === "group" ? x.instances.reduce((m: number, k: any[]) => m + total(k), 0) : x.type === "display" || x.disabled ? 0 : 1 + total(x.children ?? [])), 0);
+    return { project: opts.project, url: opts.url, items, blocks: lay(items), counts, score, errors, errorCount: Object.keys(errors).length, questions: total(items),
+        responseJson: JSON.stringify(response, null, 2), answered: Object.keys(answers).length, disabled: disabled.length };
 }

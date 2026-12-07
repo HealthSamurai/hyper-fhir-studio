@@ -42,8 +42,12 @@ Installed IG packages are never written — drafts live only in the project's `q
 - `fhirStudio.qView({ project, url, tab? })` — Library: Definitions tree + New scenario (pick items, set required/repeats) +
   Used by; Scenario: Requirements tree (↳ to the library item) + live Form; drafts get Edit (add/update/remove/reorder items);
   JSON everywhere. All actions post to `/fhirStudio/qAction` (CSRF). The catalogue has a "New" form for any role.
-- Live form: enableWhen applied on every change, repeating groups "+ Add", answerValueSet expanded on Termbox (50),
-  QuestionnaireResponse shown and saved as test data.
+- Live form (layout ported from health-workspaces libs/questionnaire): a run of questions with the same answers is a
+  matrix (PHQ-9, GAD-7), short fields share a row, ≤ 4 short answers a segmented switch, SDC itemControl wins
+  (drop-down, check-box, radio-button, slider); live score from ordinalValue / position (`qScore`, only for scales);
+  Check / Save validate required, maxLength, regex, min/max (`qValidate`); enableWhen on every change, repeating groups
+  "+ Add", answerValueSet expanded on Termbox; QuestionnaireResponse shown and saved as test data.
+  Example: `examples/phq-9.questionnaire.json` (LOINC 44249-1, ordinals 0–3, conditional difficulty question).
 
 ## Not done (say so, do not claim)
 No SDC assembly or live inheritance; narrowing is review hints, not validation; no FHIRPath expressions
