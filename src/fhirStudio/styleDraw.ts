@@ -169,7 +169,7 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .fp-tree label.fp-hit{position:absolute;inset:0;z-index:0;cursor:pointer}
 .fhir-studio .fp-tree td a,.fhir-studio .fp-tree .fp-flag{position:relative;z-index:1}
 .fhir-studio .fp-tree tbody tr:has(.fp-sel:checked){background:var(--fp-hover)}
-[data-canvas-view]:has(.fhir-studio .fp-tree){height:100%}
+[data-canvas-view]:has(.fhir-studio .fp-tree),.rpc-live:has(>.fhir-studio .fp-tree),.rpc-live:has(>.fhir-studio.bv){height:100%}
 .rpc-view:has(.fhir-studio .fp-tree){height:100%;box-sizing:border-box}
 .fhir-studio:has(>.fp-body>.fp-tree){height:100%;display:flex;flex-direction:column;overflow:hidden;transform:translateZ(0)}
 .fhir-studio:has(>.fp-body>.fp-tree)>*{flex:none}
@@ -365,7 +365,7 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .fp-q-r-library{color:#7c4dbd}.fhir-studio .fp-q-r-module{color:#1e71d9}.fhir-studio .fp-q-r-scenario{color:#b36b00}.fhir-studio .fp-q-r-form{color:var(--fp-text2)}
 .fhir-studio .fp-q-grid td{vertical-align:top;padding-top:6px;padding-bottom:6px}
 .fhir-studio .fp-q-grid tr:target td{background:var(--fp-hover)}
-.fhir-studio .fp-q-group td{background:var(--fp-bg2);font-weight:500}
+.fhir-studio .fp-q-group td:not(.fp-ds){background:var(--fp-bg2);font-weight:500}
 .fhir-studio .fp-q-ns{color:var(--fp-text3);font-style:italic}
 .fhir-studio .fp-q-strong{background:color-mix(in srgb,#b36b00 14%,transparent)}
 .fhir-studio .fp-q-issue{background:color-mix(in srgb,var(--fp-danger) 12%,transparent);color:var(--fp-danger)}
@@ -386,7 +386,7 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .fp-q-t{font-weight:500;color:var(--fp-text)}
 .fhir-studio .fp-q-txt{margin-left:10px;color:var(--fp-text2)}
 .fhir-studio .fp-tree tr.fp-q-group td.fp-n span{font-weight:600}
-.fhir-studio .fp-tree tr.fp-q-group td{background:none}
+.fhir-studio .fp-tree tr.fp-q-group td:not(.fp-ds){background:none}
 .fhir-studio .fp-tree tr:target{background:var(--fp-hover)}
 .fhir-studio .fp-card.fp-q-ns{color:var(--fp-text3)}
 .fhir-studio .fp-q-intro.fp-chain{border-bottom:0}
