@@ -47,5 +47,6 @@ Installed IG packages are never written — drafts live only in the project's `q
 
 ## Not done (say so, do not claim)
 No SDC assembly or live inheritance; narrowing is review hints, not validation; no FHIRPath expressions
-(calculatedExpression, enableWhenExpression), no extraction; no validation against SDC/ART-DECOR IGs; the Edit tab does
-not edit answerOption lists or enableWhen (use JSON + qSave).
+(calculatedExpression, enableWhenExpression), no extraction; no validation against SDC/ART-DECOR IGs.
+Edit tab: answers as text `system#code=Display; code=Display; plain` (qOptionsParse/qOptionsText) and conditions as
+`linkId op value; …` with match all/any (qRulesParse/qRulesText, typed by the question item).

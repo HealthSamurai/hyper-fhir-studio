@@ -3,7 +3,8 @@
  *
  * Signed-in user + CSRF header. Field `action`: create (role, id, title → qCreate), derive (from, id, title, role,
  * pick=<linkId> with req:<linkId>/rep:<linkId> → qDerive), item (url, hash, op, linkId, parent, text, type, required,
- * repeats, answerValueSet → qItemOps + qSave), form (url, values by path, count:<path>, add=<path>, save=1 →
+ * repeats, answerValueSet, options (qOptionsParse), rules (qRulesParse), behavior → qItemOps + qSave; answers the redrawn
+ * Edit tab with HX-Retarget to the page), form (url, values by path, count:<path>, add=<path>, save=1 →
  * qFormModel/qFormDraw, qSaveResponse). Answers HTML: the form block, or a short status with a link that moves the
  * canvas tab; saves refresh the live fhirStudio topic so open pages redraw.
  * @param opts.req Incoming form request
@@ -39,9 +40,13 @@ export default async function (ctx: Context, _session: Session | null, opts: { r
             const fields: Record<string, unknown> = {};
             for (const k of ["text", "type", "answerValueSet", "prefix"]) if (data.has(k)) fields[k] = s(k);
             for (const k of ["required", "repeats"]) if (data.has(k)) fields[k] = bool(s(k));
+            if (data.has("options")) fields.answerOption = ctx.fns.fhirStudio.qOptionsParse({ text: s("options") });
+            if (data.has("rules")) fields.enableWhen = ctx.fns.fhirStudio.qRulesParse({ questionnaire: g.questionnaire, text: s("rules") });
+            if (data.has("behavior")) fields.enableBehavior = s("behavior") === "any" ? "any" : (fields.enableWhen as any[] | undefined)?.length! > 1 ? "all" : null;
             const next = ctx.fns.fhirStudio.qItemOps({ questionnaire: g.questionnaire, op: s("op"), linkId: s("linkId"), parent: s("parent") || undefined, fields });
             await ctx.fns.fhirStudio.qSave({ project, questionnaire: next, expectedHash: s("hash") || g.hash });
-            return html(`<span class="fp-q-ok">Saved</span>`);
+            const page = await ctx.fns.fhirStudio.qView({ project, url: s("url"), tab: "edit" });
+            const r = html(String(page)); r.headers.set("HX-Retarget", "closest section.fhir-studio"); r.headers.set("HX-Reswap", "outerHTML"); return r;
         }
         if (action === "form") {
             const values: Record<string, string | string[]> = {}, counts: Record<string, number> = {};

@@ -3,7 +3,8 @@
  *
  * Ops: add (new item under parent, or at top level), update (text, type, required, repeats, answerValueSet, prefix —
  * a null/"" value removes the field, everything else on the item is kept), remove (with its children), up / down
- * (swap with the sibling). linkIds must stay unique in the whole tree; add refuses a duplicate.
+ * (swap with the sibling). Fields: text, type, required, repeats, answerValueSet, prefix, definition, answerOption,
+ * enableWhen, enableBehavior; an empty array removes the field too. linkIds must stay unique; add refuses a duplicate.
  * @param opts.questionnaire Questionnaire resource
  * @param opts.op add, update, remove, up or down
  * @param opts.linkId Target item (update/remove/up/down) or the new item's linkId (add)
@@ -25,10 +26,10 @@ export default function (_ctx: Context, _session: Session | null, opts: { questi
         return null;
     };
     const set = (it: any, fields: Record<string, unknown>) => {
-        for (const k of ["text", "type", "required", "repeats", "answerValueSet", "prefix", "definition"]) {
+        for (const k of ["text", "type", "required", "repeats", "answerValueSet", "prefix", "definition", "answerOption", "enableWhen", "enableBehavior"]) {
             if (!(k in fields)) continue;
             const v = fields[k];
-            if (v === null || v === "" || v === undefined) delete it[k]; else it[k] = v;
+            if (v === null || v === "" || v === undefined || (Array.isArray(v) && !v.length)) delete it[k]; else it[k] = v;
         }
     };
     const op = opts.op, id = String(opts.linkId ?? "").trim();

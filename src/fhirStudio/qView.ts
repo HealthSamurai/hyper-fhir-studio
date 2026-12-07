@@ -63,7 +63,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     const edit = tab === "edit" ? {
         project: P, url: q.url, hash: g.hash ?? "",
         types: ["string", "text", "boolean", "integer", "decimal", "date", "dateTime", "time", "choice", "open-choice", "quantity", "attachment", "url", "group", "display"],
-        rows: flatItems.map(({ it, d }) => ({ linkId: it.linkId, depth: d, text: it.text ?? "", type: it.type, required: it.required === true ? "true" : it.required === false ? "false" : "", repeats: it.repeats === true ? "true" : it.repeats === false ? "false" : "", answerValueSet: it.answerValueSet ?? "", reuse: typeof it.definition === "string" && it.definition.includes("#") ? tail(it.definition) + "#" + it.definition.split("#")[1] : "", group: it.type === "group" })),
+        rows: flatItems.map(({ it, d }) => ({ linkId: it.linkId, depth: d, text: it.text ?? "", type: it.type, required: it.required === true ? "true" : it.required === false ? "false" : "", repeats: it.repeats === true ? "true" : it.repeats === false ? "false" : "", answerValueSet: it.answerValueSet ?? "", options: ctx.fns.fhirStudio.qOptionsText({ answerOption: it.answerOption }), rules: ctx.fns.fhirStudio.qRulesText({ enableWhen: it.enableWhen }), behavior: it.enableBehavior ?? "", reuse: typeof it.definition === "string" && it.definition.includes("#") ? tail(it.definition) + "#" + it.definition.split("#")[1] : "", group: it.type === "group" })),
         groups: flatItems.filter(x => x.it.type === "group").map(x => x.it.linkId),
     } : null;
     const derive = tab === "derive" ? {

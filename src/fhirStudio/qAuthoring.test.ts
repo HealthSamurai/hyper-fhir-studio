@@ -64,3 +64,36 @@ test("response from form values: types, quantity, repeating groups, disabled and
     ]);
     expect(Object.keys(answers)).toEqual(["n", "d", "c", "v"]);
 });
+
+import qOptionsParse from "./qOptionsParse.ts";
+import qOptionsText from "./qOptionsText.ts";
+import qRulesParse from "./qRulesParse.ts";
+import qRulesText from "./qRulesText.ts";
+
+test("answer list text round-trips through answerOption", () => {
+    const text = "http://loinc.org#LA6568-5=Not at all; LA6569-3=Several days; #x; plain text";
+    const opts = qOptionsParse(null as any, null, { text });
+    expect(opts).toEqual([
+        { valueCoding: { system: "http://loinc.org", code: "LA6568-5", display: "Not at all" } },
+        { valueCoding: { code: "LA6569-3", display: "Several days" } },
+        { valueCoding: { code: "x" } },
+        { valueString: "plain text" },
+    ]);
+    expect(qOptionsParse(null as any, null, { text: qOptionsText(null as any, null, { answerOption: opts }) })).toEqual(opts);
+});
+
+test("enableWhen text follows the question type and round-trips", () => {
+    const q = { item: [{ linkId: "smoke", type: "boolean" }, { linkId: "age", type: "integer" }, { linkId: "dx", type: "choice" }, { linkId: "w", type: "quantity" }, { linkId: "note", type: "string" }] };
+    const text = "smoke = true; age >= 18; dx != http://snomed.info/sct#44054006; w > 80 kg; note exists true";
+    const rules = qRulesParse(null as any, null, { questionnaire: q, text });
+    expect(rules).toEqual([
+        { question: "smoke", operator: "=", answerBoolean: true },
+        { question: "age", operator: ">=", answerInteger: 18 },
+        { question: "dx", operator: "!=", answerCoding: { system: "http://snomed.info/sct", code: "44054006" } },
+        { question: "w", operator: ">", answerQuantity: { value: 80, unit: "kg" } },
+        { question: "note", operator: "exists", answerBoolean: true },
+    ]);
+    expect(qRulesParse(null as any, null, { questionnaire: q, text: qRulesText(null as any, null, { enableWhen: rules }) })).toEqual(rules);
+    expect(() => qRulesParse(null as any, null, { questionnaire: q, text: "nope = 1" })).toThrow("no question nope");
+    expect(() => qRulesParse(null as any, null, { questionnaire: q, text: "age >= many" })).toThrow("needs a number");
+});
