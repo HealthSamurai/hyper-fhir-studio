@@ -46,7 +46,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
             const control = ext("questionnaire-itemControl")?.valueCodeableConcept?.coding?.[0]?.code as string | undefined;
             const lim = (tail: string) => { const e = ext(tail); return e ? Object.entries(e).find(([k]) => k.startsWith("value"))?.[1] : undefined; };
             const node: any = { linkId: it.linkId, path, text: it.text ?? it.linkId, prefix: it.prefix ?? "", type: it.type, required: it.required === true, repeats: it.repeats === true, disabled: off.has(it.linkId), conditional: (it.enableWhen ?? []).length > 0,
-                control, readOnly: it.readOnly === true, maxLength: it.maxLength, pattern: ext("/regex")?.valueString, min: lim("minValue"), max: lim("maxValue"), step: lim("sliderStepValue"), error: errors[it.linkId] ?? "" };
+                control, readOnly: it.readOnly === true, maxLength: it.maxLength, pattern: ext("/regex")?.valueString, min: lim("minValue"), max: lim("maxValue"), step: lim("sliderStepValue"), error: errors[it.linkId] ?? "", md: it._text?.extension?.find((e: any) => String(e.url).endsWith("rendering-markdown"))?.valueMarkdown ?? "" };
             if (it.type === "group") {
                 const n = it.repeats ? Math.max(1, Number(counts[path] ?? 1)) : 1;
                 if (it.repeats) counts[path] = n;

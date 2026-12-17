@@ -65,6 +65,9 @@ Views: resourceView tab `server` (ValueSet/CodeSystem expanded on the server, se
 ## Questionnaire-first modeling
 
 Library → Module → Scenario → Form, reuse via item.definition, role-aware views: see `skills/questionnaires/SKILL.md`.
+
+Prototype — a project as a site of Markdown pages in ART-DECOR's model (import from ART-DECOR, site view, check,
+build to Questionnaires and a static site): see `skills/site/SKILL.md`.
 Entry: `fhirStudio.qCatalogView({ project })`.
 
 ## Bundle viewer

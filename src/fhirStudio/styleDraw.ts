@@ -568,6 +568,13 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .qf-btn.primary{background:var(--fp-text);border-color:var(--fp-text);color:var(--fp-bg)}
 .fhir-studio .qf-qr{margin:6px 0 24px;font-size:13px;color:var(--fp-text2)}
 .fhir-studio .qf-qr pre{max-height:320px;overflow:auto;padding:10px;border:1px solid var(--fp-border);border-radius:6px;background:var(--fp-bg2);white-space:pre-wrap}
+.fhir-studio .fp-q-narr{font-size:12px;line-height:16px;color:var(--fp-text2);margin-top:2px;max-width:640px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fhir-studio .fp-q-narr-full{font-size:13px;line-height:20px}.fhir-studio .fp-q-narr-full p{margin:0 0 8px}
+.fhir-studio .qf-hint{margin:2px 0 0;font-size:12px;line-height:16px;color:var(--fp-text2)}
+.fhir-studio .qf-help{margin:2px 0 0;font-size:12px;line-height:17px;color:var(--fp-text2)}
+.fhir-studio .qf-help summary{cursor:pointer;list-style:none}.fhir-studio .qf-help summary::after{content:" more";color:var(--fp-link)}
+.fhir-studio .qf-help[open] summary::after{content:" less"}.fhir-studio .qf-help p{margin:4px 0}
+.fhir-studio .qf-hint.off,.fhir-studio .qf-help.off{display:none}
 /* Page frame (DESIGN.md): every fhir-studio page fills the canvas tab; the header stays, the content scrolls inside,
    and the page is the containing block for fixed drawers, so a drawer spans the tab top to bottom, never the window. */
 :is([data-canvas-view],.rpc-view,.rpc-live):has(>.fhir-studio,>.rpc-view>.fhir-studio,>.rpc-live>.fhir-studio,>.rpc-view>.rpc-live>.fhir-studio){height:100%;box-sizing:border-box}

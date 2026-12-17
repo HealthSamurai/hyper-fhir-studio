@@ -1,6 +1,9 @@
 /**
  * Shows one Questionnaire the Questionnaire-first way: its role (Library, Module, Scenario, Form) decides the tabs
  *
+ * Questionnaires built from a site project (fhirStudio.siteBuild) carry their narrative as a help display item and the
+ * site page path (extension site-page): each row shows the narrative under its text and its drawer links to the page;
+ * the header links to the dataset or scenario page.
  * Library: Definitions grid (linkId, text, type and answers, requirements — "Not specified" when absent, ART-DECOR
  * source) and Used by. Module: the same grid plus Reused from, Preview, Used by. Scenario: Requirements (description,
  * required / optional / repeating tree with the library item each one reuses), Form preview. Form: Form and Structure.
@@ -32,6 +35,10 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     const self = (p: Record<string, unknown>) => ctx.fns.rpc.url({ fn: "fhirStudio.qView", params: { project: P, url: opts.url, ...p } });
     const tail = (u: string) => u.split("|")[0]!.split("#")[0]!.replace(/\/$/, "").split("/").pop() ?? u;
     const qHref = (ref: string) => { const [base, frag] = ref.split("#"); return ctx.fns.rpc.url({ fn: "fhirStudio.qView", params: { project: P, url: base!.split("|")[0]! } }) + (frag ? `#q-${frag}` : ""); };
+    const SITE_PAGE = "https://fhir-studio.dev/StructureDefinition/site-page";
+    const sitePage = (x: any) => (x?.extension ?? []).find((e: any) => e.url === SITE_PAGE)?.valueString as string | undefined;
+    const siteHref = (path?: string) => path ? ctx.fns.rpc.url({ fn: "fhirStudio.siteView", params: { project: P, ...(path !== "index.md" ? { path } : {}) } }) : undefined;
+    const helpOf = (it: any) => (it.item ?? []).filter((c: any) => c.type === "display" && /\.help$/.test(String(c.linkId))).map((c: any) => c._text?.extension?.find((e: any) => /rendering-markdown$/.test(e.url))?.valueMarkdown ?? c.text ?? "").join("\n\n");
     const art = (it: any) => (it.extension ?? []).find((e: any) => e.url === "http://art-decor.org/fhir/questionnaire/StructureDefinition/ArtDecorDefinitionSource")?.valueUrl as string | undefined;
     const usage = await ctx.fns.fhirStudio.qUsage({ project: P, url: q.url });
     const usedBy = usage.edges.filter(e => e.toUrl === q.url);
@@ -39,9 +46,10 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     const answers = (it: any) => [
         ...(it.answerOption ?? []).map((o: any) => o.valueCoding ? (o.valueCoding.display ?? o.valueCoding.code) : String(o.valueString ?? o.valueInteger ?? o.valueDate ?? "")),
     ];
-    type Row = { linkId: string; depth: number; text: string; type: string; answers: string[]; valueSet: string; valueSetHref?: string; required: string; repeats: string; card: string; cardTitle: string; source?: string; reuse?: { label: string; href: string }; usedIn: number; usedBy: Array<{ label: string; role: string; href: string }>; group: boolean; prefix: string; definitionUrl: string; open: boolean };
+    type Row = { narrativeHtml?: string; pageHref?: string; linkId: string; depth: number; text: string; type: string; answers: string[]; valueSet: string; valueSetHref?: string; required: string; repeats: string; card: string; cardTitle: string; source?: string; reuse?: { label: string; href: string }; usedIn: number; usedBy: Array<{ label: string; role: string; href: string }>; group: boolean; prefix: string; definitionUrl: string; open: boolean };
     const rows: Row[] = [];
     const walk = (xs: any[], depth: number) => { for (const it of xs ?? []) {
+        if (it.type === "display" && /\.(help|rule)$/.test(String(it.linkId))) continue; // narrative / rule hint: shown on its parent row
         const ref = typeof it.definition === "string" && it.definition.includes("#") ? it.definition : "";
         rows.push({
             linkId: it.linkId, depth, text: it.text ?? "", type: it.type, answers: answers(it),
@@ -54,6 +62,8 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
             card: role === "Library" && it.required === undefined && it.repeats === undefined ? "—" : `${it.required ? 1 : 0}..${it.repeats ? "*" : "1"}`,
             cardTitle: role === "Library" && it.required === undefined && it.repeats === undefined ? "Not specified in the library — set by scenarios" : `${it.required ? "required" : "optional"}, ${it.repeats ? "repeats" : "once"}`,
             prefix: it.prefix ?? "", definitionUrl: typeof it.definition === "string" ? it.definition : "", open: false,
+            narrativeHtml: helpOf(it) ? Bun.markdown.html(helpOf(it), { tagFilter: true, noHtmlBlocks: true, noHtmlSpans: true } as any).replace(/<a href="[^"]*">([^<]*)<\/a>/g, "$1") : "",
+            pageHref: siteHref(sitePage(it)),
         });
         walk(it.item, depth + 1);
     } };
@@ -79,6 +89,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         title: q.title ?? q.name ?? q.id, role,
         meta: `${role} · ${q.url ?? ""}${q.version ? "|" + q.version : ""} · ${g.source === "draft" ? "project draft" : `package ${g.package}`}`,
         description: q.description ?? "",
+        pageHref: siteHref(sitePage(q)),
         roleNote: ({ Library: "Clinical definitions without use-case requirements. Required and repeats are left to scenarios.", Module: "Reusable block of library definitions (SDC assemble-child).", Scenario: "Use case: picks library definitions and sets requirements.", Form: "Plain Questionnaire." } as Record<string, string>)[role]!,
         tab, tabs: tabIds.map(([id, label]) => ({ id: id!, label: label!, href: self({ tab: id }), count: id === "usage" ? (role === "Library" || role === "Module" ? usedBy.length : reuses.length) : undefined })),
         rows: tab === "defs" || tab === "reqs" ? rows : [],

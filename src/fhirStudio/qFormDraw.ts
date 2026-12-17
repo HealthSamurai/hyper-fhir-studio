@@ -55,6 +55,14 @@ export default function (ctx: Context, _session: Session | null, opts: { project
     };
     const field = (n: any): string => {
         const cls = `qf-field${n.disabled ? " off" : ""}${n.error ? " bad" : ""}`;
+        if (n.type === "display" && (n.control === "help" || n.control === "flyover")) {
+            // Help text (a site page's narrative) and rule hints: a quiet line under the question; long help opens on click.
+            const body = n.md ? Bun.markdown.html(n.md, { tagFilter: true, noHtmlBlocks: true, noHtmlSpans: true } as any).replace(/<a href="[^"]*">([^<]*)<\/a>/g, "$1") : `<p>${esc(n.text)}</p>`;
+            const first = String(n.text).split(/\n/)[0]!;
+            return n.control === "flyover" ? `<p class="qf-hint${n.disabled ? " off" : ""}">${esc(n.text)}</p>`
+                : String(n.text).length > 140 || String(n.text).includes("\n") ? `<details class="qf-help${n.disabled ? " off" : ""}"><summary>${esc(first.length > 140 ? first.slice(0, 137) + "…" : first)}</summary>${body}</details>`
+                : `<p class="qf-hint${n.disabled ? " off" : ""}">${esc(n.text)}</p>`;
+        }
         if (n.type === "display") return `<p class="qf-display${n.disabled ? " off" : ""}">${esc(n.text)}</p>`;
         return `<div class="${cls}" data-field="${esc(n.linkId)}">${label(n)}${ctl(n)}${err(n)}</div>${(n.children ?? []).length ? `<div class="qf-children">${(n.children as any[]).map(c => block({ kind: "single", item: c })).join("")}</div>` : ""}`;
     };
