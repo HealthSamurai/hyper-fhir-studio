@@ -11,7 +11,7 @@
  * @param opts.url Canonical url (a trailing |version is honoured)
  * @param opts.version Canonical version constraint
  * @param opts.package Package name constraint
- * @param opts.tab Tab id: diff, snap (StructureDefinition); compose, codes, server (ValueSet); concepts, server (CodeSystem) — server = $expand on the terminology server; usedby (ValueSet, CodeSystem, StructureDefinition); info (other); narrative (when text.div is present), json and yaml for every resource
+ * @param opts.tab Tab id: diff, snap, examples (StructureDefinition of a resource — examples from the packages' example/ folders that claim the profile, or every example of a base type); compose, codes, server (ValueSet); concepts, server (CodeSystem) — server = $expand on the terminology server; usedby (ValueSet, CodeSystem, StructureDefinition); info (other); narrative (when text.div is present), json and yaml for every resource
  * @param opts.q Filter elements or codes by substring
  * @param opts.el Element id whose detail drawer is open on load (e.g. "Patient.gender")
  * @param opts.page Page of the Used by and Server tabs (50 rows per page, from 1)
@@ -34,7 +34,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     const self = (params: Record<string, unknown>) => ctx.fns.rpc.url({ fn: "fhirStudio.resourceView", params: { project: opts.project, url: opts.url, ...(opts.version ? { version: opts.version } : {}), ...(opts.package ? { package: opts.package } : {}), ...params } });
     const rt: string = r.resourceType;
     const src = [["json", "JSON"], ["yaml", "YAML"], ...(r.text?.div ? [["narrative", "Narrative"]] : [])];
-    const tabIds = rt === "StructureDefinition" ? [["diff", "Differential"], ["snap", "Snapshot"], ["usedby", "Used by"], ...src]
+    const tabIds = rt === "StructureDefinition" ? [["diff", "Differential"], ["snap", "Snapshot"], ["usedby", "Used by"], ...(r.type !== "Extension" && r.kind === "resource" ? [["examples", "Examples"]] : []), ...src]
         : rt === "ValueSet" ? [["compose", "Compose"], ["codes", "Codes"], ["server", "Server"], ["usedby", "Used by"], ...src]
         : rt === "CodeSystem" ? [["concepts", "Concepts"], ["server", "Server"], ["usedby", "Used by"], ...src] : [["info", "Info"], ...src];
     const tab = tabIds.some(t => t[0] === opts.tab) ? opts.tab! : tabIds[0]![0]!;
@@ -87,12 +87,24 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
             nextHref: page < pages ? self({ ...keep, page: page + 1 }) : undefined,
         };
     }
+    let examples: null | { q: string; summary: string; groups: Array<{ label: string; rows: Array<{ title: string; file: string; note: string; pkg: string; href: string; status?: string; statusText?: string }> }> } = null;
+    if (tab === "examples" && r.url) {
+        // A profile: examples that claim it (in meta.profile of the resource or of a Bundle entry). A base resource
+        // definition: every example of that type, claimed profile or not.
+        const byProfile = r.derivation === "constraint";
+        const hits = await ctx.fns.fhirStudio.examples({ project: opts.project, ...(byProfile ? { profile: String(r.url) } : { type: String(r.type) }), q: opts.q, limit: 500 });
+        examples = {
+            q: opts.q ?? "",
+            summary: `${hits.total} example${hits.total === 1 ? "" : "s"} ${byProfile ? "claim this profile" : `of type ${r.type}`}${hits.total > 500 ? " · first 500" : ""}`,
+            groups: ctx.fns.fhirStudio.examplesGroup({ project: opts.project, rows: hits.rows }),
+        };
+    }
     if (tab === "narrative") narrative = { status: r.text?.status ?? "", html: ctx.fns.rpc.cleanHtml({ html: String(r.text?.div ?? "").replace(/<img\b(?![^>]*\bsrc\s*=\s*["']?(?:https?:|data:image))[^>]*>/gi, "") }) };
     else if (tab === "json" || tab === "yaml") {
         const code = tab === "json" ? JSON.stringify(r, null, 2) : Bun.YAML.stringify(r, null, 2);
         source = { lang: tab, html: await ctx.fns.markdown.highlight({ code, lang: tab }) };
     }
-    else if (rt === "StructureDefinition" && tab !== "usedby") {
+    else if (rt === "StructureDefinition" && tab !== "usedby" && tab !== "examples") {
         const snap: any[] = r.snapshot?.element ?? [];
         const diff: any[] = r.differential?.element ?? [];
         const diffIds = new Set(diff.map(e => e.id ?? e.path));
@@ -104,6 +116,16 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         const vsIds = [...new Set(rows.map(e => e.binding?.valueSet).filter(Boolean))] as string[];
         const vsTitles = new Map<string, string>();
         await Promise.all(vsIds.map(async v => { try { const x = await m.resolve(v.split("|")[0]); vsTitles.set(v, x.title ?? x.name ?? tail(v)); } catch { vsTitles.set(v, tail(v)); } }));
+        // Values seen in the packages' example instances (fhir_studio.example_values) — for the drawer's "In examples" section.
+        const exTop = r.kind === "resource" && r.type !== "Extension" ? await ctx.fns.fhirStudio.exampleTopValues(r.derivation === "constraint" ? { project: opts.project, profile: r.url } : { project: opts.project, rt: r.type }) : null;
+        const exHref = (f: { package: string; file: string }) => ctx.fns.rpc.url({ fn: "fhirStudio.exampleView", params: { project: opts.project, package: f.package, file: f.file } });
+        const exFor = (p: string) => {
+            if (!exTop) return null;
+            const keys = p.endsWith("[x]") ? Object.keys(exTop.paths).filter(k => k.startsWith(p.slice(0, -3)) && /^[A-Z][^.]*$/.test(k.slice(p.length - 3))) : [p];
+            const vals = keys.flatMap(k => (exTop.paths[k] ?? []).map(v => ({ ...v, variant: k === p ? "" : k.split(".").pop()! })));
+            vals.sort((a, b) => b.count - a.count);
+            return { total: exTop.examples, rows: vals.slice(0, 5).map(v => ({ value: v.value, note: v.note, variant: v.variant, count: v.count, files: v.files.map(f => ({ label: f.file.replace(/\.json$/, ""), href: exHref(f) })) })) };
+        };
         const valueOf = (e: any, prefix: string) => { const k = Object.keys(e).find(k => k.startsWith(prefix)); return k ? { kind: prefix === "fixed" ? "=" : "≈", v: e[k] } : null; };
         const fmt = (v: any) => typeof v === "object" ? (v.coding ? v.coding.map((c: any) => `${c.system ? tail(c.system) + "#" : ""}${c.code}`).join(", ") : v.system || v.code ? `${v.system ? tail(v.system) + "#" : ""}${v.code ?? ""}` : JSON.stringify(v)) : String(v);
         const rootType = r.type;
@@ -181,6 +203,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
                         rules: (e.constraint ?? []).filter((c: any) => !["ele-1", "ext-1"].includes(c.key)).map((c: any) => ({ key: c.key, severity: c.severity ?? "", human: c.human ?? "", expression: c.expression ?? "" })),
                         extensions: (e.extension ?? []).map((x: any) => tail(x.url)),
                         mappings: (e.mapping ?? []).map((mm: any) => ({ label: MAPS[mm.identity] ?? mm.identity, map: String(mm.map ?? ""), empty: /^(n\/a|na)\b/i.test(String(mm.map ?? "").trim()) })),
+                        inExamples: exFor(String(e.path)),
                         examples: (e.example ?? []).map((x: any) => { const k = Object.keys(x).find(k => k.startsWith("value")); return `${x.label ? x.label + ": " : ""}${k ? fmt(x[k]) : ""}`; }),
                     },
                     slicing: e.slicing ? `sliced by ${(e.slicing.discriminator ?? []).map((d: any) => `${d.type}:${d.path}`).join(", ")} (${e.slicing.rules ?? ""})` : "",
@@ -270,7 +293,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         links: ctx.fns.fhirStudio.navLinks({ project: opts.project }),
         tab,
         tabs: tabIds.map(([id, label]) => ({ id: id!, label: label!, href: self({ tab: id }) })),
-        chain, fields, elements, compose, codes, server, source, narrative, usedBy,
+        chain, fields, elements, compose, codes, server, source, narrative, usedBy, examples,
         filter: { action: "/rpc/fhirStudio.resourceView", hidden: [{ name: "project", value: opts.project }, { name: "url", value: opts.url }, ...(opts.package ? [{ name: "package", value: opts.package }] : []), ...(opts.version ? [{ name: "version", value: opts.version }] : []), { name: "tab", value: tab }] },
     };
     return opts.onlyModel ? model : ctx.fns.fhirStudio.resourceDraw(model);

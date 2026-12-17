@@ -7,7 +7,8 @@ import { join } from "node:path";
  * Walks the package folders the canonical manager installed under the project dir (…/node/node_modules/<pkg>), stores
  * each package manifest in fhir_studio.packages and every top-level *.json resource in fhir_studio.resources (one row per
  * file: resource jsonb plus url, id, version, name, title, status, kind, type, base, derivation columns for indexes),
- * builds the package's "used by" index in fhir_studio.refs (fhirStudio.indexRefs), and links the project to its packages in fhir_studio.project_packages. A package already loaded (same name@version) is
+ * builds the package's "used by" index in fhir_studio.refs (fhirStudio.indexRefs), loads the example/ folder into
+ * fhir_studio.examples (fhirStudio.loadExamples), and links the project to its packages in fhir_studio.project_packages. A package already loaded (same name@version) is
  * skipped unless force. Packages are shared between projects — rows are keyed by name@version, not by project.
  * @param opts.project Project name
  * @param opts.force Reload packages that are already in the database
@@ -74,6 +75,13 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
             params: [opts.project, JSON.stringify(links)],
         });
     }
+    // Example instances (each package's example/ folder) go to fhir_studio.examples; packages already done are skipped.
+    await ctx.fns.fhirStudio.loadExamples({ project: opts.project, force: opts.force, packages: opts.packages });
+    // Own examples (fhirStudio.exampleSave) sit in the pseudo-package <project>.examples@local — keep it linked.
+    await ctx.fns.procs.db.run({
+        sql: `INSERT INTO fhir_studio.project_packages(project, name, version) SELECT ?, name, version FROM fhir_studio.packages WHERE name = ? AND version = 'local' ON CONFLICT DO NOTHING`,
+        params: [opts.project, `${opts.project}.examples`],
+    });
     const st = (ctx.state as any).fhirStudio; if (st?.urls) delete st.urls[opts.project];
     return { project: opts.project, loaded, skipped, ms: Date.now() - t0 };
 }

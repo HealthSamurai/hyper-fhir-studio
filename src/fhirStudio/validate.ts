@@ -1,40 +1,27 @@
 /**
- * Validates a FHIR resource against the project's packages with FHIRSchema, optionally against one profile
+ * Validates a FHIR resource against the project's packages with FHIRSchema, optionally against one more profile
  *
- * Uses the registry of fhirStudio.schemas (translated StructureDefinitions of the project packages). meta.profile of the
- * resource is applied by the validator itself; `profile` adds one more canonical (url or url|version). Checks structure,
- * cardinality, types, slices, FHIRPath invariants and extensions; a Bundle is validated whole, each entry against its
- * own meta.profile. With `terminology` (default true) bindings are answered by the terminology server of the
- * fhirStudio.txServer setting, cached on disk under `<project dir>/.fhirschema/tx`; checks the server did not answer
- * are returned as `unchecked`. Not checked: Questionnaire ↔ QuestionnaireResponse rules, vital-signs profiles by LOINC
- * code (only when listed in meta.profile). Issue paths are dotted (`entry.0.resource.name.0.family`).
+ * Uses the context of fhirStudio.schemas (@atomic-ehr/fhirschema v2: definitions asked of the project's packages and
+ * translated on demand). resourceType and meta.profile are applied by the validator itself; `profile` adds one more
+ * canonical (url or url|version). Checks structure, cardinality, types, slices, FHIRPath invariants (dom-6 and other
+ * best-practice ones come as warnings) and extensions; a Bundle is validated whole, each entry against its own
+ * meta.profile. With `terminology` (default true) bindings are answered by the terminology server of the
+ * fhirStudio.txServer setting (resolveDeferred), cached on disk under `<project dir>/.fhirschema/tx`; checks left open
+ * are counted in `unchecked`; rules the validator could not evaluate are listed in `notChecked` with the reason (shown to
+ * the person, not dropped). Issue paths are dotted
+ * (`entry.0.resource.name.0.family`).
  * @param opts.project Project name
  * @param opts.resource The FHIR resource (JSON object)
  * @param opts.profile Extra profile canonical to validate against
  * @param opts.terminology Check bindings on the terminology server @default true
  */
-export default async function (ctx: Context, _session: Session | null, opts: { project: string; resource: any; profile?: string; terminology?: boolean }): Promise<{ valid: boolean; errors: number; warnings: number; issues: Array<{ severity: string; code: string; path: string; message: string }>; unchecked: number; profile?: string; ms: number }> {
+export default async function (ctx: Context, _session: Session | null, opts: { project: string; resource: any; profile?: string; terminology?: boolean }): Promise<{ valid: boolean; errors: number; warnings: number; issues: Array<{ severity: string; code: string; path: string; message: string }>; unchecked: number; notChecked: Array<{ rule: string; key: string; schema: string; path: string; reason: string; count: number }>; profile?: string; ms: number }> {
     const t0 = Date.now();
     if (!opts.resource || typeof opts.resource !== "object" || !opts.resource.resourceType) throw new Error("fhirStudio.validate: resource must be a FHIR resource object with resourceType");
-    const { registry, lib } = await ctx.fns.fhirStudio.schemas({ project: opts.project });
-    const schemas: any[] = [];
-    if (opts.profile) {
-        const s = registry.resolve(opts.profile);
-        if (!s) throw new Error(`fhirStudio.validate: profile ${opts.profile} is not in the packages of project ${opts.project}`);
-        schemas.push(s);
-    }
-    let result = await lib.validate({ resolve: registry.resolve }, schemas, opts.resource);
-    if (opts.terminology !== false && result.deferred?.length) {
-        const st = ((ctx.state as any).fhirStudio ??= {}) as { tx?: Record<string, any> };
-        st.tx ??= {};
-        const server = (await ctx.fns.settings.getString({ module: "fhirStudio", scopeType: "global", key: "txServer", fallback: "https://tx.health-samurai.io/fhir" }) || "https://tx.health-samurai.io/fhir").replace(/\/+$/, "");
-        if (!st.tx[server]) {
-            const p = await ctx.fns.fhirStudio.project({ project: opts.project });
-            st.tx[server] = lib.createTerminology({ servers: [{ url: server }], cache: lib.fileTerminologyCache(`${p.dir}/.fhirschema/tx`) });
-        }
-        result = await lib.resolveDeferred(result, { terminology: st.tx[server], resolve: registry.resolve });
-    }
-    const fs = await import(new URL("../../node_modules/@atomic-ehr/fhirschema/src/validator/errors.ts", import.meta.url).href);
+    const { context, lib } = await ctx.fns.fhirStudio.schemas({ project: opts.project });
+    let result = await lib.validate(context, opts.resource, opts.profile ? { profiles: [opts.profile] } : undefined);
+    if (opts.terminology !== false && result.deferred?.length) result = await lib.resolveDeferred(context, result);
+    const fs = await import(new URL("../../vendor/fhirschema/src/validator/errors.ts", import.meta.url).href);
     const names: Record<string, string> = Object.fromEntries(Object.entries(fs.FS as Record<string, string>).map(([k, v]) => [v, k.toLowerCase().replace(/_/g, " ")]));
     const str = (v: any) => (typeof v === "string" ? v : JSON.stringify(v));
     const text = (i: any) => {
@@ -51,6 +38,8 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
         warnings: issues.filter((i: any) => i.severity === "warning").length,
         issues,
         unchecked: result.deferred?.length ?? 0,
+        // Rules the validator could not evaluate (FHIRPath it cannot run, terminology the server did not answer), with why.
+        notChecked: (result.notChecked ?? []).map((x: any) => ({ rule: String(x.rule ?? ""), key: String(x.key ?? ""), schema: String(x.schema ?? ""), path: Array.isArray(x.path) ? x.path.join(".") : String(x.path ?? ""), reason: String(x.reason ?? x.message ?? ""), count: Number(x.count ?? 1) })),
         profile: opts.profile,
         ms: Date.now() - t0,
     };

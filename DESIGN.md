@@ -37,7 +37,10 @@ Use a list, not a table, for any collection of things a person opens (packages, 
 | grouped collection | collapsible groups, uppercase grey header with a count, the same rows inside | `.fp-groups > details.fp-gd > summary + ul.fp-rlist` |
 | two-line rows | when the description matters | `li.fp-r2` |
 | tree (packages, deps) | chevron + indent guides | `ul.tr` (installedDraw) |
+| instance value tree (examples) | nested `<details>` that fold, label 600 `--fp-text2`, value 400 primary; boolean red, number blue, date purple (mono), uri green — like JSON; note `--fp-text3`; resources as grey header rows with a type badge | `.fp-ex > details.fp-ex-node > summary.fp-ex-row` (exampleDraw) |
 | element tree (SD, Questionnaire items) | icon, card, flags, type, side drawer on click | `table.fp-tree` + `td.fp-ds` drawer (resourceDraw, qDraw) |
+| drawer "In examples" | top values of the element from package examples, count, links to the files | `.fp-dr-exv` rows inside `.fp-dsec` (resourceDraw) |
+| own example JSON editor | plain textarea + "Save and validate", status line from the server | `form.fp-ex-edit` (exampleDraw), POST /fhirStudio/exampleSave |
 
 - Row height 34px; hover `--fp-hover`; name in primary text, details in `--fp-text2`, ids/urls in mono 12px.
 - Tags on the right (`.fp-rt`) carry a short fact: source package, `draft`, role, version.

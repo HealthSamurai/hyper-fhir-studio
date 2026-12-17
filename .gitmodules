@@ -1,0 +1,4 @@
+[submodule "vendor/fhirschema"]
+	path = vendor/fhirschema
+	url = https://github.com/atomic-ehr/fhirschema
+	branch = v2

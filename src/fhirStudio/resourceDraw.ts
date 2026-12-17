@@ -21,6 +21,7 @@
  * @param opts.server txTableDraw model of the terminology-server expansion, null unless the Server tab is open
  * @param opts.source The resource as highlighted JSON or YAML (final Shiki HTML), null unless that tab is open
  * @param opts.usedBy Profiles, extensions and value sets of the project that refer to this ValueSet, CodeSystem or StructureDefinition (derivation, type profile, reference target), with the element or compose part where; null unless the Used by tab is open
+ * @param opts.examples Example instances from the packages' example/ folders that claim this profile (or are of this base type), with links to the example or bundle view; null unless the Examples tab is open
  * @param opts.narrative text.status and the cleaned text.div html, null unless the Narrative tab is open
  * @param opts.filter GET filter form: action and hidden fields
  */
@@ -54,6 +55,7 @@ export default function (ctx: Context, _session: Session | null, opts: {
                 extensions: string[];
                 mappings: Array<{ label: string; map: string; empty: boolean }>;
                 examples: string[];
+                inExamples?: null | { total: number; rows: Array<{ value: string; note: string; variant: string; count: number; files: Array<{ label: string; href: string }> }> };
             };
         }>;
     };
@@ -69,6 +71,7 @@ export default function (ctx: Context, _session: Session | null, opts: {
     source: null | { lang: string; html: string };
     narrative?: null | { status: string; html: string };
     usedBy?: null | { q: string; summary: string; rows: Array<{ kind: string; label: string; title: string; href?: string; pkg: string; where: string[] }>; prevHref?: string; nextHref?: string };
+    examples?: null | { q: string; summary: string; groups: Array<{ label: string; rows: Array<{ title: string; file: string; note: string; pkg: string; href: string; status?: string; statusText?: string }> }> };
     filter: { action: string; hidden: Array<{ name: string; value: string }> };
 }): string {
 
@@ -117,6 +120,9 @@ export default function (ctx: Context, _session: Session | null, opts: {
                     field("Aliases", D.aliases.map(x => pill(x)).join("")),
                     field("Example", D.examples.length ? `<div class="fp-mono">${D.examples.map(esc).join("<br>")}</div>` : ""),
                 ].join("")),
+                D.inExamples ? sec("In examples", D.inExamples.rows.length
+                    ? D.inExamples.rows.map(v => `<div class="fp-dr-exv"><div class="fp-dr-exv-h"><span class="fp-mono">${esc(v.value)}</span>${v.variant ? ` <span class="fp-pill">${esc(v.variant)}</span>` : ""} <span class="fp-dr-note">×${v.count}</span></div>${v.note ? `<div class="fp-dr-note">${esc(v.note)}</div>` : ""}<div class="fp-dr-exf">${v.files.map(f => a(f.label, f.href)).join(" · ")}</div></div>`).join("")
+                    : `<div class="fp-dr-note">Not filled in any of ${D.inExamples.total} example${D.inExamples.total === 1 ? "" : "s"}.</div>`) : "",
                 sec("Rules", D.rules.map(c => `<div class="fp-dr-rule"><div class="fp-dr-rule-h">${pill(c.key, "fp-mono")}${c.severity === "warning" ? pill("warning", "fp-s-extensible") : ""}<span>${esc(c.human)}</span></div>${c.expression ? `<code class="fp-dr-expr">${esc(c.expression)}</code>` : ""}</div>`).join("")),
                 sec("Extensions on definition", D.extensions.map(x => pill(x)).join("")),
                 sec("Mappings", realMaps.length ? `<dl class="fp-dr-maps">${realMaps.map(mm => `<dt>${esc(mm.label)}</dt><dd>${esc(mm.map)}</dd>`).join("")}</dl>` : ""),
@@ -150,6 +156,10 @@ export default function (ctx: Context, _session: Session | null, opts: {
         body = filter(U.q, "Filter by name or element…", U.summary)
             + (U.rows.length ? `<table class="fp-ub"><thead><tr><th>Kind</th><th>Resource</th><th>Where</th><th>Package</th></tr></thead><tbody>${U.rows.map(x => `<tr><td><span class="fp-pill">${esc(x.kind)}</span></td><td>${a(x.label, x.href)}${x.title && x.title !== x.label ? `<div class="fp-ub-t">${esc(x.title)}</div>` : ""}</td><td>${x.where.map(w => `<div class="fp-ub-w">${esc(w)}</div>`).join("")}</td><td class="fp-ub-p">${esc(x.pkg)}</td></tr>`).join("")}</tbody></table>` : `<div class="fp-empty">Nothing in the project refers to it.</div>`)
             + (U.prevHref || U.nextHref ? `<div class="fp-footer">${U.prevHref ? `<a href="${esc(U.prevHref)}" data-canvas-open="replace">← Prev</a>` : ""} ${esc(U.summary)} ${U.nextHref ? `<a href="${esc(U.nextHref)}" data-canvas-open="replace">Next →</a>` : ""}</div>` : "");
+    } else if (opts.examples) {
+        const X = opts.examples;
+        body = filter(X.q, "Filter by file, id or title…", X.summary)
+            + `<div class="fp-ex-list">${ctx.fns.fhirStudio.examplesListDraw({ groups: X.groups, empty: "No examples in the project's packages use it. Examples come from each package's example/ folder (fhirStudio.loadExamples)." })}</div>`;
     } else if (opts.narrative) {
         body = `<div class="fp-narr">${opts.narrative.status ? `<div class="fp-narr-st">text.status <span class="fp-pill">${esc(opts.narrative.status)}</span></div>` : ""}<div class="fp-narr-div">${opts.narrative.html}</div></div>`;
     } else if (opts.source) {

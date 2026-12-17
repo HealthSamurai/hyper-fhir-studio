@@ -11,8 +11,7 @@
     "description": "Author FHIR: install IG packages into projects, browse and search profiles, extensions, value sets and code systems, with a Postgres copy for fast queries."
   },
   "dependencies": {
-    "@atomic-ehr/fhir-canonical-manager": "0.0.29",
-    "@atomic-ehr/fhirschema": "github:atomic-ehr/fhirschema#220eb3b"
+    "@atomic-ehr/fhir-canonical-manager": "0.0.29"
   },
   "repository": {
     "type": "git",
