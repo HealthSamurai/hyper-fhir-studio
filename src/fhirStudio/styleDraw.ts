@@ -202,6 +202,13 @@ font-family:var(--fp-sans);font-size:14px;line-height:20px;color:var(--fp-text);
 .fhir-studio .fp-dr-kv2{display:grid;grid-template-columns:max-content 1fr;gap:8px 14px;font-size:13px;align-items:baseline}
 .fhir-studio .fp-dr-kv2>span{color:var(--fp-text3);font-size:12px}
 .fhir-studio .fp-dr-bind .fp-dr-vs{margin-top:8px;font-size:15px;font-weight:600}
+.fhir-studio .fp-dr-add{margin-top:10px}
+.fhir-studio .fp-dr-add-h{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--fp-text3);margin:4px 0 6px}
+.fhir-studio .fp-dr-addb{margin-top:8px;border-left:3px solid #8250df;padding:10px 14px;background:var(--fp-bg2,#f6f8fa);border-radius:0 8px 8px 0}
+.fhir-studio .fp-dr-addb .fp-dr-url{margin-top:2px}
+.fhir-studio .fp-dr-addb div.fp-dr-note{margin-top:8px}
+.fhir-studio .fp-dr-addb .fp-dr-vs{margin-top:6px;font-size:14px;font-weight:600}
+.fhir-studio .fp-p-current{background:#dafbe1;color:#1a7f37}.fhir-studio .fp-p-minimum{background:#ddf4ff;color:#0969da}.fhir-studio .fp-p-maximum,.fhir-studio .fp-p-required{background:#ffebe9;color:#cf222e}.fhir-studio .fp-p-candidate{background:#fbefff;color:#8250df}
 .fhir-studio .fp-dr-url{font-size:12px;color:var(--fp-text3);overflow-wrap:anywhere;margin-top:2px}
 .fhir-studio .fp-md{font-size:14px;line-height:21px;overflow-wrap:anywhere}
 .fhir-studio .fp-md p{margin:0 0 8px}.fhir-studio .fp-md p:last-child{margin:0}

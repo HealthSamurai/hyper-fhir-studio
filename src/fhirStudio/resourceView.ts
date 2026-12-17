@@ -192,6 +192,13 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
                             label: e.binding.valueSet ? (vsTitles.get(e.binding.valueSet) ?? tail(e.binding.valueSet)) : "",
                             url: e.binding.valueSet ?? "",
                             href: e.binding.valueSet ? link(e.binding.valueSet) : undefined, description: e.binding.description ?? "",
+                            // Additional bindings: R4 extension tools/additional-binding (or R5 binding.additional) — purpose + value set + documentation.
+                            additional: [...(e.binding.extension ?? []).filter((x: any) => /additional-binding$/.test(String(x.url))).map((x: any) => {
+                                const part = (k: string) => { const p = (x.extension ?? []).find((y: any) => y.url === k); if (!p) return ""; const v = Object.entries(p).find(([kk]) => kk.startsWith("value")); return v ? (typeof v[1] === "object" ? JSON.stringify(v[1]) : String(v[1])) : ""; };
+                                return { purpose: part("purpose"), valueSet: part("valueSet"), documentation: part("documentation"), shortDoc: part("shortDoc"), any: part("any") === "true" };
+                            }), ...((e.binding.additional ?? []) as any[]).map((a: any) => ({ purpose: String(a.purpose ?? ""), valueSet: String(a.valueSet ?? ""), documentation: String(a.documentation ?? ""), shortDoc: String(a.shortDoc ?? ""), any: !!a.any }))]
+                                .map((a: any) => ({ ...a, label: a.valueSet ? (vsTitles.get(a.valueSet) ?? tail(a.valueSet)) : "", href: a.valueSet ? link(a.valueSet.split("|")[0]) : undefined,
+                                    purposeText: ({ current: "Use these codes for new data", minimum: "Systems must support at least these codes", maximum: "Codes must come from this set", required: "Value must come from this value set", extensible: "Use a code from this set when one fits", preferred: "Recommended codes", candidate: "Proposed codes, not yet agreed", starter: "A starting set to adapt", ui: "Codes to offer in user interfaces", component: "Binding for one part of the code" } as Record<string, string>)[a.purpose] ?? "" })),
                         } : null,
                         definitionHtml: md(e.definition),
                         requirementsHtml: md(e.requirements),
@@ -220,7 +227,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
             note: !inc.concept && !inc.filter && inc.system ? "all codes of the system" : "",
         }));
         compose = { parts: [...part("include"), ...part("exclude")], expansion: r.expansion ? `has a stored expansion with ${r.expansion.contains?.length ?? 0} codes (Codes tab)` : "" };
-    } else if ((rt === "ValueSet" || rt === "CodeSystem") && tab !== "usedby") {
+    } else if ((rt === "ValueSet" || rt === "CodeSystem") && tab !== "usedby" && tab !== "server") {
         type Row = { code: string; display: string; system: string; definition: string; depth: number };
         const out: Row[] = []; const notes: string[] = [];
         const walk = (cs: any[], system: string, depth: number) => { for (const c of cs ?? []) { out.push({ code: c.code, display: c.display ?? "", system, definition: c.definition ?? "", depth }); walk(c.concept, system, depth + 1); } };
@@ -264,7 +271,7 @@ export default async function (ctx: Context, _session: Session | null, opts: { p
     let server: any = null;
     if (tab === "server") {
         const selfParams: Record<string, string> = Object.fromEntries(Object.entries({ project: opts.project, url: opts.url, version: opts.version, package: opts.package, tab: "server" }).filter(([, v]) => v)) as Record<string, string>;
-        server = await ctx.fns.fhirStudio.txModel(rt === "ValueSet" ? { project: opts.project, url: r.version && r.url ? `${r.url}|${r.version}` : (r.url ?? url), q: opts.q, page: opts.page, view: "fhirStudio.resourceView", selfParams }
+        server = await ctx.fns.fhirStudio.txModel(rt === "ValueSet" ? { project: opts.project, url: r.url ?? url, q: opts.q, page: opts.page, view: "fhirStudio.resourceView", selfParams }
             : { project: opts.project, system: r.url ?? url, q: opts.q, page: opts.page, view: "fhirStudio.resourceView", selfParams });
     }
     const pkgHref = pkgId ? ctx.fns.rpc.url({ fn: "fhirStudio.packageView", params: { project: opts.project, package: pkgId } }) : undefined;
