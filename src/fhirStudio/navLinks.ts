@@ -1,10 +1,10 @@
 /**
  * Builds the section links of every fhir-studio page header — one set, same order everywhere (DESIGN.md)
  *
- * Packages (installed tree) · Canonicals (search) · Questionnaires · Terminology · + Install. The active one is
+ * Packages (installed tree) · Canonicals (search) · Questionnaires · Site (Markdown project) · Terminology · + Install. The active one is
  * marked. Without a project only Terminology is offered.
  * @param opts.project Project name
- * @param opts.active installed, search, q, tx or registry
+ * @param opts.active installed, search, q, site, tx or registry
  * @param opts.package Package scope for the canonical search link
  * @returns Header links with hrefs
  */
@@ -15,6 +15,7 @@ export default function (ctx: Context, _session: Session | null, opts: { project
         { id: "installed", label: "Packages", href: u("fhirStudio.installedView", { project: P }) },
         { id: "search", label: "Canonicals", href: u("fhirStudio.searchView", { project: P, package: opts.package }) },
         { id: "q", label: "Questionnaires", href: u("fhirStudio.qCatalogView", { project: P }) },
+        { id: "site", label: "Site", href: u("fhirStudio.siteView", { project: P }) },
         { id: "tx", label: "Terminology", href: u("fhirStudio.txSearchView", { project: P }) },
         { id: "registry", label: "+ Install", href: u("fhirStudio.registryView", { project: P }) },
     ] : [{ id: "tx", label: "Terminology", href: u("fhirStudio.txSearchView", {}) }];

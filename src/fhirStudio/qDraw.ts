@@ -11,6 +11,7 @@
  * @param opts.role Library, Module, Scenario or Form
  * @param opts.meta Quiet line
  * @param opts.description Questionnaire.description
+ * @param opts.pageHref Link to the site page this Questionnaire was built from (site projects), shown in the intro
  * @param opts.roleNote One line on what this role means
  * @param opts.tab Open tab id
  * @param opts.tabs Tabs with hrefs and counts
@@ -26,9 +27,9 @@
 export default function (ctx: Context, _session: Session | null, opts: {
     crumbs: Array<{ label: string; href?: string }>;
     links: Array<{ id: string; label: string; href: string; active: boolean }>;
-    title: string; role: string; meta: string; description: string; roleNote: string;
+    title: string; role: string; meta: string; description: string; roleNote: string; pageHref?: string;
     tab: string; tabs: Array<{ id: string; label: string; href: string; count?: number }>;
-    rows: Array<{ linkId: string; depth: number; text: string; type: string; answers: string[]; valueSet: string; valueSetHref?: string; required: string; repeats: string; card: string; cardTitle: string; source?: string; reuse?: { label: string; href: string }; usedIn: number; usedBy: Array<{ label: string; role: string; href: string }>; group: boolean; prefix: string; definitionUrl: string; open: boolean }>;
+    rows: Array<{ narrativeHtml?: string; pageHref?: string; linkId: string; depth: number; text: string; type: string; answers: string[]; valueSet: string; valueSetHref?: string; required: string; repeats: string; card: string; cardTitle: string; source?: string; reuse?: { label: string; href: string }; usedIn: number; usedBy: Array<{ label: string; role: string; href: string }>; group: boolean; prefix: string; definitionUrl: string; open: boolean }>;
     showRequirements: boolean;
     form: string;
     edit: null | { project: string; url: string; hash: string; types: string[]; rows: Array<{ linkId: string; depth: number; text: string; type: string; required: string; repeats: string; answerValueSet: string; options: string; rules: string; behavior: string; reuse: string; group: boolean }>; groups: string[] };
@@ -41,7 +42,7 @@ export default function (ctx: Context, _session: Session | null, opts: {
     const a = (label: string, href?: string, cls = "") => href ? `<a${cls ? ` class="${cls}"` : ""} href="${esc(href)}" data-canvas-open="replace">${esc(label)}</a>` : `<span${cls ? ` class="${cls}"` : ""}>${esc(label)}</span>`;
     const head = ctx.fns.fhirStudio.headDraw({ crumbs: opts.crumbs, title: opts.title, meta: opts.meta, links: opts.links });
     const tabs = ctx.fns.fhirStudio.headDraw({ crumbs: [], title: "", meta: "", links: [], tabs: opts.tabs, active: opts.tab, tabStyle: "tertiary" });
-    const intro = `<div class="fp-q-intro fp-chain"><span class="fp-q-role fp-q-r-${esc(opts.role.toLowerCase())}">${ctx.fns.fhirStudio.qIconDraw({ role: opts.role })}${esc(opts.role)}</span><span class="fp-muted fp-xs">${esc(opts.roleNote)}</span>${opts.description ? `<p>${esc(opts.description)}</p>` : ""}</div>`;
+    const intro = `<div class="fp-q-intro fp-chain"><span class="fp-q-role fp-q-r-${esc(opts.role.toLowerCase())}">${ctx.fns.fhirStudio.qIconDraw({ role: opts.role })}${esc(opts.role)}</span><span class="fp-muted fp-xs">${esc(opts.roleNote)}</span>${opts.pageHref ? `<a class="fp-xs" href="${esc(opts.pageHref)}" data-canvas-open="replace">Read the page in the site →</a>` : ""}${opts.description ? `<p>${esc(opts.description)}</p>` : ""}</div>`;
     const pill = (v: string) => `<span class="fp-pill${v === "Not specified" ? " fp-q-ns" : v === "required" || v === "repeats" ? " fp-q-strong" : ""}">${esc(v)}</span>`;
     let body = "";
     if (opts.tab === "defs" || opts.tab === "reqs") {
@@ -56,11 +57,13 @@ export default function (ctx: Context, _session: Session | null, opts: {
                 r.usedIn ? `<span class="fp-flag" title="Reused by ${r.usedIn} item(s)">×${r.usedIn}</span>` : "",
             ].join("");
             const type = r.group ? `<span class="fp-muted">${esc(r.text)}</span>`
-                : `<b class="fp-q-t">${esc(r.type)}</b>${r.valueSet ? `<span class="fp-vs">(${a(r.valueSet, r.valueSetHref)})</span>` : ""}${r.answers.length ? `<span class="fp-vs">(${esc(r.answers.slice(0, 4).join(" | "))}${r.answers.length > 4 ? " …" : ""})</span>` : ""}<span class="fp-q-txt">${esc(r.text)}</span>`;
+                : `<b class="fp-q-t">${esc(r.type)}</b>${r.valueSet ? `<span class="fp-vs">(${a(r.valueSet, r.valueSetHref)})</span>` : ""}${r.answers.length ? `<span class="fp-vs">(${esc(r.answers.slice(0, 4).join(" | "))}${r.answers.length > 4 ? " …" : ""})</span>` : ""}<span class="fp-q-txt">${esc(r.text)}</span>${r.narrativeHtml ? `<div class="fp-q-narr">${r.narrativeHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180)}</div>` : ""}`;
             const sec = (title: string, inner: string) => inner ? `<section class="fp-dsec"><h4>${esc(title)}</h4>${inner}</section>` : "";
             const pillR = (t: string) => `<span class="fp-pill${t === "Not specified" ? " fp-q-ns" : ""}">${esc(t)}</span>`;
             const drawer = `<div class="fp-dr"><header class="fp-dr-h"><div><div class="fp-dr-path">${esc(r.linkId)}</div><div class="fp-dr-from">${esc(r.type)} · ${esc(opts.role)}</div></div><div class="fp-dr-act"><label for="fp-sel-none" class="fp-dr-x" title="Close">✕</label></div></header>`
                 + (r.text ? `<section class="fp-dsec fp-dr-lead">${r.prefix ? esc(r.prefix) + " " : ""}${esc(r.text)}</section>` : "")
+                + (r.narrativeHtml ? `<section class="fp-dsec fp-q-narr-full">${r.narrativeHtml}</section>` : "")
+                + (r.pageHref ? `<section class="fp-dsec"><a href="${esc(r.pageHref)}" data-canvas-open="replace">Open the page in the site →</a></section>` : "")
                 + sec("Requirements", `${pillR(r.required)}${pillR(r.repeats)}<div class="fp-dr-note">${esc(r.cardTitle)}</div>`)
                 + sec("Answers", (r.valueSet ? `<div class="fp-dr-vs">${a(r.valueSet, r.valueSetHref)}</div>` : "") + (r.answers.length ? r.answers.map(x => `<span class="fp-pill">${esc(x)}</span>`).join("") : ""))
                 + sec("Reused definition", r.reuse ? `<div>${a(r.reuse.label, r.reuse.href)}</div><div class="fp-mono fp-dr-url">${esc(r.definitionUrl)}</div><div class="fp-dr-note">Copied from the source item; changes there do not flow here.</div>` : "")
